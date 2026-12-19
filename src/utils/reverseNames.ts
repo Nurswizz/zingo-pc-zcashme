@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { ServerChainNameEnum } from "../components/appstate";
+import { useEffect, useMemo, useState } from "react";
+import { ServerChainNameEnum, ValueTransferClass, ValueTransferKindEnum } from "../components/appstate";
 import { ipcRenderer } from "../electronBridge";
 import { useNameProfiles } from "./useNameProfiles";
 import { resolveZnsAlias } from "./zns";
@@ -80,6 +80,25 @@ export function useReverseNames(
   }, [wanted, chain]);
 
   return names;
+}
+
+/**
+ * ZNS names for who was paid and is not a contact. No other address is asked
+ * about: the fewer the indexer learns, the better.
+ */
+export function useRecipientNames(
+  transfers: ValueTransferClass[],
+  contactOf: ReadonlyMap<string, string>,
+  chain: ServerChainNameEnum | undefined,
+): ReadonlyMap<string, string> {
+  const unnamed = useMemo(
+    () =>
+      transfers.flatMap((vt) =>
+        vt.type === ValueTransferKindEnum.sent && vt.address && !contactOf.get(vt.address) ? [vt.address] : [],
+      ),
+    [transfers, contactOf],
+  );
+  return useReverseNames(unnamed, chain);
 }
 
 /** Test-only: drop all cached entries. */

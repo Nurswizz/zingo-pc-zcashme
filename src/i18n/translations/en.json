@@ -602,7 +602,7 @@
     "discreet": "Discreet mode (hide balances)",
     "discreet-desc": "Masks ZEC and fiat amounts across the screens until Zingo PC restarts. Also the eye on the Dashboard.",
     "name-profiles": "Show names from Zcash.me and ZNS",
-    "name-profiles-desc": "Shows who an address belongs to in Send and History. When on, Zcash.me and the ZNS indexer can see whose names and addresses this wallet looks up. When off, the wallet only looks up a ZNS name when you send to it or save it as a contact.",
+    "name-profiles-desc": "Shows who an address belongs to in Send, History, Messages and the Dashboard. When on, Zcash.me and the ZNS indexer can see whose names and addresses this wallet looks up, and your IP address: these lookups do not go through Nym. When off, the wallet only looks up a ZNS name when you send to it or save it as a contact.",
     "migration-title": "Orchard → Ironwood Migration",
     "migration-desc": "Migrate legacy Orchard notes to Ironwood immediately or via a private block-scheduled plan.",
     "migration-open": "Open Migration",

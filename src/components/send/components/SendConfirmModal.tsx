@@ -20,7 +20,7 @@ import RecipientProfile from "./RecipientProfile";
 import SendManyJsonType from "./SendManyJSONType";
 import { ipcRenderer, native } from "../../../electronBridge";
 import { showSnackbar } from "../../ui/Snackbar";
-import type { ZnsCheckType } from "../recheckZnsContacts";
+import { znsContactFor, type ZnsCheckType } from "../recheckZnsContacts";
 import { ContextApp } from "../../../context/ContextAppState";
 import { CheckIcon, CopyIcon, MailIcon, SquareArrowOutUpRightIcon, TriangleAlertIcon } from "lucide-react";
 import Icon from "../../ui/Icon";
@@ -684,8 +684,10 @@ const RecipientSummary: React.FC<RecipientSummaryProps> = ({
   const { copy } = useCopy();
   const requestLine: string = [toaddr.label, toaddr.message].filter(Boolean).join(" / ");
   const memoText: string = `${toaddr.memo ?? ""}${toaddr.memoReplyTo ?? ""}`;
-  const { currentWallet } = useContext(ContextApp);
-  const kind = useAddressKind(toaddr.to, currentWallet?.chain_name ?? ServerChainNameEnum.mainChainName);
+  const { currentWallet, addressBook } = useContext(ContextApp);
+  const chain: ServerChainNameEnum = currentWallet?.chain_name ?? ServerChainNameEnum.mainChainName;
+  const kind = useAddressKind(toaddr.to, chain);
+  const profileName: string | undefined = toaddr.znsAlias || znsContactFor(toaddr, addressBook, chain)?.znsAlias;
 
   return (
     <div>
@@ -723,9 +725,7 @@ const RecipientSummary: React.FC<RecipientSummaryProps> = ({
         </div>
       </div>
 
-      {!!toaddr.znsAlias && (
-        <RecipientProfile name={toaddr.znsAlias} address={toaddr.to} className={styles.recipientProfile} />
-      )}
+      {!!profileName && <RecipientProfile name={profileName} address={toaddr.to} className={styles.recipientProfile} />}
 
       {znsCheck?.kind === "changed" && (
         <div className={styles.znsDiff}>

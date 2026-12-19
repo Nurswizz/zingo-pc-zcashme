@@ -13,6 +13,7 @@ import SaveContact from "../../common/SaveContact";
 import { ZEC_SWAP_CHAIN } from "../../appstate/classes/AddressBookEntryClass";
 import RecipientStatusType from "./RecipientStatusType";
 import { recipientVerdict } from "../recipientVerdict";
+import { znsContactFor } from "../recheckZnsContacts";
 import NameResult, { NameLookup, nameQueryOf, useNameLookup } from "./NameResult";
 import RecipientProfile from "./RecipientProfile";
 import {
@@ -195,7 +196,8 @@ const ToAddrBox = ({
   const nameQuery = znsAlias ? "" : nameQueryOf(toLocal);
   const lookup: NameLookup = useNameLookup(nameQuery, serverChainName);
 
-  const named = znsAlias ? { name: znsAlias, address: toLocal } : lookup.kind === "found" ? lookup : null;
+  const profileName: string = znsAlias || znsContactFor(toaddr, addressBook, serverChainName)?.znsAlias || "";
+  const named = profileName ? { name: profileName, address: toLocal } : lookup.kind === "found" ? lookup : null;
 
   const pickName = (name: string, address: string) => {
     setZnsAlias(name);

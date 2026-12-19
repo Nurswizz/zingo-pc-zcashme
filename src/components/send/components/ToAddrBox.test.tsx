@@ -263,6 +263,44 @@ describe("ToAddrBox", () => {
     });
   });
 
+  describe("the Zcash.me profile of a saved contact", () => {
+    const main = ServerChainNameEnum.mainChainName;
+    const alice = new AddressBookEntryClass("Alice", "u1alice", main, "ZEC", "alice.zec");
+    const bob = new AddressBookEntryClass("Bob", "u1bob", main, "ZEC");
+    const paying = (to: string) =>
+      render(<ToAddrBox {...makeProps({ toaddr: Object.assign(new ToAddrClass(), { to }) })} />, {
+        contextOverrides: { addressBook: [alice, bob] },
+      });
+    beforeEach(() => {
+      (ipcRenderer.invoke as jest.Mock).mockResolvedValue({
+        ok: true,
+        profile: { username: "alice", displayName: "Alice Doe", address: "u1alice", addressVerified: true, links: [] },
+      });
+    });
+
+    it("Tests that it shows for a contact saved from a name, whose address stays editable", async () => {
+      mockProfilesOn = true;
+      paying("u1alice");
+      expect(await screen.findByText("Alice Doe")).toBeInTheDocument();
+      expect(screen.getByText("Verified on Zcash.me")).toBeInTheDocument();
+      expect(ipcRenderer.invoke).toHaveBeenCalledWith("zcashme:lookup", "alice");
+      expect(screen.getByRole("textbox", { name: /recipient address/i })).not.toHaveAttribute("readonly");
+    });
+
+    it("Tests that nothing is asked while profiles are off", async () => {
+      paying("u1alice");
+      expect(await screen.findByText(/Contact · Alice/)).toBeInTheDocument();
+      expect(ipcRenderer.invoke).not.toHaveBeenCalled();
+    });
+
+    it("Tests that nothing is asked for a contact saved from an address", async () => {
+      mockProfilesOn = true;
+      paying("u1bob");
+      expect(await screen.findByText(/Contact · Bob/)).toBeInTheDocument();
+      expect(ipcRenderer.invoke).not.toHaveBeenCalled();
+    });
+  });
+
   it("opens zcashnames.com explorer when the external-link button is clicked (mainnet)", async () => {
     const toaddr = Object.assign(new ToAddrClass(), { to: "u1resolved", znsAlias: "alice.zcash" });
     render(<ToAddrBox {...makeProps({ toaddr })} />);

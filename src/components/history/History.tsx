@@ -10,7 +10,7 @@ import SwapDrawer from "./components/SwapDrawer";
 import TransferDrawer from "./components/TransferDrawer";
 import { matchesAllWords } from "../../utils/textSearch";
 import { formatMonth } from "../../utils/dates";
-import { useReverseNames } from "../../utils/reverseNames";
+import { useRecipientNames } from "../../utils/reverseNames";
 import { swapRecordSearchText, valueTransferSearchText } from "./historySearchText";
 import { ContextApp } from "../../context/ContextAppState";
 import { addressNames } from "../addressBook/AddressbookImpl";
@@ -88,15 +88,7 @@ const History: React.FC<HistoryProps> = ({ resumeSwapDeposit }) => {
   const freshTxids = useFreshTxids("history");
   const mergedValueTransfers = useValueTransfersWithSwaps(valueTransfers);
   const contactOf = useMemo(() => addressNames(addressBook), [addressBook]);
-  // Only who was paid and is not a contact: the fewer addresses the indexer learns, the better.
-  const unnamed = useMemo(
-    () =>
-      valueTransfers.flatMap((vt) =>
-        vt.type === ValueTransferKindEnum.sent && vt.address && !contactOf.get(vt.address) ? [vt.address] : [],
-      ),
-    [valueTransfers, contactOf],
-  );
-  const networkNames = useReverseNames(unnamed, currentWallet?.chain_name);
+  const networkNames = useRecipientNames(valueTransfers, contactOf, currentWallet?.chain_name);
   const nameOf = useCallback(
     (address: string | undefined): string | undefined =>
       address ? contactOf.get(address) || networkNames.get(address) : undefined,

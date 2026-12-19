@@ -1,3 +1,94 @@
+# Zingo PC: know who you pay
+
+Our Zcash Build Weekend 2026 entry: Zcash.me profiles before you send, and Zcash Names in the payment history of [Zingo PC](https://github.com/zingolabs/zingo-pc).
+
+Category: Identity, Access & Communication. Challenge: Integrating Zcash Names into Zingo.
+
+## 1. Team
+
+<!-- TEAM -->
+
+## 2. Project Description
+
+**What problem does it solve?** A Zcash address is a long random string. Before sending you cannot tell who it belongs to, a payment cannot be undone, and the history shows the same unreadable strings.
+
+**Who is it for?** People who pay friends, shops and contributors by Zcash Name.
+
+**How does it work?**
+
+- **Before sending:** type a Zcash Name and see the recipient's Zcash.me profile: name, verified social links, and whether the owner proved the address. The card appears again at the review step and is compared with the address actually being paid.
+- **In history:** payments show the recipient's Zcash Name instead of the address, and search finds payments by name. Messages and the dashboard show names too. This was requested in [zingo-mobile issue 2042](https://github.com/zingolabs/zingo-mobile/issues/2042).
+- **Opt-in:** it is off by default. Turn on "Show names from Zcash.me and ZNS" in Settings, App Security.
+
+## 3. Zcash Integration
+
+**How does it contribute to Zcash?** It connects two ecosystem services, Zcash Name Service and Zcash.me, inside an existing shielded wallet.
+
+**Tools:** Zingo PC and ZingoLib, `zcashname-sdk` (forward and reverse lookup), the public Zcash.me lookup API.
+
+**What stays private?** Amounts, memos and balances are never sent to these services. With the switch off, this feature makes no requests.
+
+**Who can access what?** With the switch on, Zcash.me sees which name you look up, and the ZNS indexer sees which addresses you paid and have not saved as contacts. These requests go directly, not through the Nym mixnet, so both servers also see your IP address.
+
+**Trust rules**
+
+| Shown | Only when |
+|---|---|
+| Verified on Zcash.me | The profile's owner proved the address, and it is exactly the address being paid |
+| Not verified | The address matches, but the owner never proved it |
+| Different address | The profile holds another address. This is a reason to check, not proof of fraud |
+| A name in history | The name resolves back to exactly that address |
+
+## 4. Installation
+
+**Prerequisites:** Node.js 22, Yarn 1, stable Rust, CMake.
+
+```bash
+git clone https://github.com/Nurswizz/zingo-pc-zcashme
+cd zingo-pc-zcashme
+yarn setup
+yarn build
+```
+
+The first build compiles the Rust wallet engine and takes a while.
+
+## 5. Running the Project
+
+```bash
+yarn start
+```
+
+Create a **mainnet** wallet (Zcash.me holds mainnet addresses), then turn on the switch in Settings, App Security.
+
+## 6. Testing
+
+```bash
+yarn test:run
+```
+
+By hand, without any funds:
+
+1. Open Send and type a registered name, for example from the [Zcash Names explorer](https://www.zcashnames.com/). Expected: a card with the profile and its verification state.
+2. Turn the switch off and type the name again. Expected: no card.
+
+Names in history need a wallet that has paid an address with a Zcash Name.
+
+## 7. Project Limitations
+
+- Lookups do not use Nym. The native module has no general HTTP function over the mixnet, and ZNS needs POST, which ZingoLib does not offer over Nym yet.
+- Only addresses you paid are looked up, not senders.
+- Mainnet only.
+- Addresses are compared as text. Another encoding of the same wallet would show as a different address.
+- Avatars are not loaded, because that would reveal the lookup to one more server.
+
+**Built before the event:** nothing of ours. **Reused:** all of Zingo PC, by Zingo Labs (MIT). Our changes are the commits after `c784cc43`; [see the diff](https://github.com/Nurswizz/zingo-pc-zcashme/compare/c784cc43...feat/name-profiles).
+
+**Use of AI:** most of our code was written with Claude Code under the team's direction and checked with automated tests.
+
+---
+
+The original Zingo PC README follows.
+
 ## Zingo PC
 
 Zingo PC is a shielded Zcash light-client wallet for desktop (Windows, macOS, Linux), built with Electron and powered by the [Zingolib](https://github.com/zingolabs/zingolib) Rust SDK.

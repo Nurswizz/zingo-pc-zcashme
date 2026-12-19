@@ -566,6 +566,17 @@ describe("SendConfirmModal review", () => {
         expect(screen.getByRole("button", { name: /Confirm & send/ })).toBeEnabled();
       });
 
+      it("Tests that a contact saved from a name is looked up by it, at the address being paid", async () => {
+        mockProfilesOn = true;
+        const contact = new AddressBookEntryClass("Pepe", to, ServerChainNameEnum.mainChainName, "ZEC", "pepe.zec");
+        render(<SendConfirmModal {...makeProps({ toaddr: { to } })} />, {
+          contextOverrides: { addressBook: [contact] },
+        });
+        expect(await screen.findByText("Pepe Doe")).toBeInTheDocument();
+        expect(screen.getByText("Verified on Zcash.me")).toBeInTheDocument();
+        expect(ipcRenderer.invoke).toHaveBeenCalledWith("zcashme:lookup", "pepe");
+      });
+
       it("Tests that a recipient typed as an address is not looked up", async () => {
         mockProfilesOn = true;
         render(<SendConfirmModal {...makeProps({ toaddr: { to } })} />);
