@@ -6561,6 +6561,7 @@ dependencies = [
 [[package]]
 name = "pepper-sync"
 version = "0.8.0"
+source = "git+https://github.com/Nurswizz/zingolib?rev=5d516079c0c2d9c19d82ca47b6aa3a0b0c2e2309#5d516079c0c2d9c19d82ca47b6aa3a0b0c2e2309"
 dependencies = [
  "bip32 0.6.0",
  "crossbeam-channel",
@@ -10798,6 +10799,7 @@ dependencies = [
 [[package]]
 name = "zingolib"
 version = "9.0.0"
+source = "git+https://github.com/Nurswizz/zingolib?rev=5d516079c0c2d9c19d82ca47b6aa3a0b0c2e2309#5d516079c0c2d9c19d82ca47b6aa3a0b0c2e2309"
 dependencies = [
  "bech32",
  "bip0039",
@@ -10905,6 +10907,7 @@ dependencies = [
 [[package]]
 name = "zl-common"
 version = "0.1.0"
+source = "git+https://github.com/Nurswizz/zingolib?rev=5d516079c0c2d9c19d82ca47b6aa3a0b0c2e2309#5d516079c0c2d9c19d82ca47b6aa3a0b0c2e2309"
 dependencies = [
  "bip0039",
  "bip32 0.6.0",
@@ -10933,6 +10936,7 @@ dependencies = [
 [[package]]
 name = "zl-file-format"
 version = "0.1.0"
+source = "git+https://github.com/Nurswizz/zingolib?rev=5d516079c0c2d9c19d82ca47b6aa3a0b0c2e2309#5d516079c0c2d9c19d82ca47b6aa3a0b0c2e2309"
 dependencies = [
  "append-only-vec",
  "bip0039",
@@ -10962,6 +10966,7 @@ dependencies = [
 [[package]]
 name = "zl-netutils"
 version = "8.0.0"
+source = "git+https://github.com/Nurswizz/zingolib?rev=5d516079c0c2d9c19d82ca47b6aa3a0b0c2e2309#5d516079c0c2d9c19d82ca47b6aa3a0b0c2e2309"
 dependencies = [
  "async-trait",
  "hickory-resolver",

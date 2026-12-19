@@ -299,9 +299,11 @@ crate-type = ["cdylib"]
 # NymConfig, and the wallet publishes its indexer link and Nym client state on
 # a status channel. Sync goes straight to the indexer, sends and the USD price
 # go over Nym, and with Nym off sends go direct and the price is refused.
-zingolib ={ git = "https://github.com/zingolabs/zingolib", rev = "a71bd053d4d5d177d787066d9abaf2552ec1753d", features = ["nym", "perspective"] }
-pepper-sync = { git = "https://github.com/zingolabs/zingolib", rev = "a71bd053d4d5d177d787066d9abaf2552ec1753d" }
-zl-netutils = { git = "https://github.com/zingolabs/zingolib", rev = "a71bd053d4d5d177d787066d9abaf2552ec1753d" }
+# Fork of rev a71bd053 plus one commit: NetworkAccess::request, any HTTPS request
+# over the mixnet. Back to zingolabs once they have it.
+zingolib ={ git = "https://github.com/Nurswizz/zingolib", rev = "5d516079c0c2d9c19d82ca47b6aa3a0b0c2e2309", features = ["nym", "perspective"] }
+pepper-sync = { git = "https://github.com/Nurswizz/zingolib", rev = "5d516079c0c2d9c19d82ca47b6aa3a0b0c2e2309" }
+zl-netutils = { git = "https://github.com/Nurswizz/zingolib", rev = "5d516079c0c2d9c19d82ca47b6aa3a0b0c2e2309" }
 # The txid list zingolib's transmit_calculated takes; the version zingolib uses.
 nonempty = "0.11.0"
 
@@ -387,9 +389,3 @@ debug = 1
 # made deliberately at the architecture level — do not flip this flag without
 # first removing `with_panic_guard` everywhere and propagating errors via
 # `Result` only.
-
-# EXPERIMENT: local zingolib with NetworkAccess::request. Replace with a published rev.
-[patch."https://github.com/zingolabs/zingolib"]
-zingolib = { path = "../../zingolib-nym/crates/zingolib" }
-pepper-sync = { path = "../../zingolib-nym/crates/pepper-sync" }
-zl-netutils = { path = "../../zingolib-nym/crates/netutils" }
