@@ -1,8 +1,9 @@
-import React from "react";
+import React, { useContext, useState } from "react";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { render } from "../../test-utils";
 import AddressBook from "./Addressbook";
 import { AddressBookEntryClass, ServerChainNameEnum } from "../appstate";
+import { ContextApp } from "../../context/ContextAppState";
 import UnifiedAddressClass from "../appstate/classes/UnifiedAddressClass";
 
 import { SwapDirectionEnum } from "../../swap/enums/SwapDirectionEnum";
@@ -10,7 +11,10 @@ import { SwapDirectionEnum } from "../../swap/enums/SwapDirectionEnum";
 jest.mock("../../electronBridge");
 
 // Provide a controllable ZNS resolver — `mock` prefix avoids jest hoist restriction.
-let mockResolveImpl: (alias: string, chain: string) => Promise<any> = async () => ({ ok: false, reason: "not-found" });
+let mockResolveImpl: (alias: string, chain: string, options?: unknown) => Promise<any> = async () => ({
+  ok: false,
+  reason: "not-found",
+});
 // The swap helpers reach the native address parser once per chain, which is far
 // more than these tests are about — stubbed so a case can state which chains it
 // wants considered.
@@ -29,7 +33,7 @@ jest.mock("../../utils/zns", () => {
   const actual = jest.requireActual("../../utils/zns");
   return {
     ...actual,
-    resolveZnsAlias: (alias: string, chain: string) => mockResolveImpl(alias, chain),
+    resolveZnsAlias: (alias: string, chain: string, options?: unknown) => mockResolveImpl(alias, chain, options),
   };
 });
 
@@ -880,5 +884,140 @@ describe("AddressBook — editing and deleting", () => {
       },
     });
     expect(screen.getByRole("button", { name: "Send ZEC to Alice" })).toHaveTextContent("Send");
+  });
+});
+
+describe("AddressBook — checking the names again", () => {
+  const MAIN = ServerChainNameEnum.mainChainName;
+  const named = (label: string, address: string, alias: string, chain = MAIN) =>
+    new AddressBookEntryClass(label, address, chain, "ZEC", alias);
+  const pepe = named("Pepe", "u1pepeold", "pepe.zec");
+  const ana = named("Ana", "u1anaold", "ana.zec");
+  const bob = named("Bob", "u1bob", "bob.zec");
+  const points = (to: Record<string, string>) => async (alias: string) =>
+    to[alias] ? { ok: true, address: to[alias] } : { ok: false, reason: "not-found" };
+
+  const edited = jest.fn();
+  // Holds the book the way Routes does, so an accepted change is seen at once.
+  const Book = ({ initial }: { initial: AddressBookEntryClass[] }) => {
+    const context = useContext(ContextApp);
+    const [addressBook, setAddressBook] = useState(initial);
+    return (
+      <ContextApp.Provider value={{ ...context, addressBook }}>
+        <AddressBook
+          {...baseProps}
+          editAddressBookEntry={(old, label, address, chain, swapChain, alias) => {
+            edited(old, label, address, chain, swapChain, alias);
+            setAddressBook((book) =>
+              book.map((e) =>
+                e.label === old ? new AddressBookEntryClass(label, address, chain, swapChain, alias) : e,
+              ),
+            );
+          }}
+        />
+      </ContextApp.Provider>
+    );
+  };
+  const check = async (...book: AddressBookEntryClass[]) => {
+    render(<Book initial={book} />);
+    fireEvent.click(screen.getByRole("button", { name: "Check names" }));
+    const dialog = within(await screen.findByRole("dialog"));
+    await dialog.findByText(/^Unchanged/);
+    return dialog;
+  };
+  const acceptFor = (name: string) => ({ name: `Use the new address for ${name}` });
+
+  beforeEach(() => {
+    edited.mockReset();
+    (native.parse_address as jest.Mock).mockResolvedValue(
+      JSON.stringify({ status: "success", address_kind: "unified", chain_name: "main" }),
+    );
+  });
+
+  it("Tests that the button shows only when a contact of this network was saved from a name", () => {
+    const { unmount } = render(
+      <Book
+        initial={[
+          new AddressBookEntryClass("Alice", "u1alice", MAIN, "ZEC"),
+          named("Tess", "utest1tess", "tess.zec", ServerChainNameEnum.testChainName),
+        ]}
+      />,
+    );
+    expect(screen.queryByRole("button", { name: "Check names" })).not.toBeInTheDocument();
+    unmount();
+    render(<Book initial={[pepe]} />);
+    expect(screen.getByRole("button", { name: "Check names" })).toBeInTheDocument();
+  });
+
+  it("Tests that nothing is saved until a change is accepted, and then only that one", async () => {
+    const asked: unknown[] = [];
+    const answer = points({ "pepe.zec": "u1pepenew", "ana.zec": "u1ananew", "bob.zec": "u1bob" });
+    mockResolveImpl = (alias, chain, options) => {
+      asked.push([alias, chain, options]);
+      return answer(alias);
+    };
+    const dialog = await check(pepe, ana, bob);
+
+    expect(asked).toHaveLength(3);
+    expect(asked).toContainEqual(["pepe.zec", MAIN, { fresh: true }]);
+    for (const address of ["u1pepeold", "u1pepenew", "u1anaold", "u1ananew"]) {
+      expect(dialog.getByText(address)).toBeInTheDocument();
+    }
+    expect(dialog.getByText("Unchanged: 1")).toBeInTheDocument();
+    expect(dialog.getByText(/can mean that the name has a new owner/)).toBeInTheDocument();
+    expect(edited).not.toHaveBeenCalled();
+
+    fireEvent.click(dialog.getByRole("button", acceptFor("Pepe")));
+    expect(edited.mock.calls).toEqual([["Pepe", "Pepe", "u1pepenew", MAIN, "ZEC", "pepe.zec"]]);
+    expect(dialog.getByText("New address saved")).toBeInTheDocument();
+    expect(dialog.queryByRole("button", acceptFor("Pepe"))).not.toBeInTheDocument();
+    expect(dialog.getByRole("button", acceptFor("Ana"))).toBeInTheDocument();
+    expect(asked).toHaveLength(3);
+  });
+
+  it("Tests that names nobody holds and names that could not be checked are told apart", async () => {
+    mockResolveImpl = async (alias) => {
+      if (alias === "bob.zec") throw new Error("offline");
+      return { ok: false, reason: alias === "ana.zec" ? "network" : "not-found" };
+    };
+    const dialog = await check(pepe, ana, bob);
+    const [gone, failed] = dialog.getAllByRole("status");
+    expect(within(gone).getByText(/Nobody holds these names/)).toBeInTheDocument();
+    expect(within(failed).getByText(/could not be checked/)).toBeInTheDocument();
+    expect(within(gone).getByText("Pepe")).toBeInTheDocument();
+    expect(within(gone).queryByText("Ana")).not.toBeInTheDocument();
+    expect(within(failed).getByText("Ana")).toBeInTheDocument();
+    expect(within(failed).getByText("Bob")).toBeInTheDocument();
+    expect(dialog.queryByRole("button", { name: /^Use the new address/ })).not.toBeInTheDocument();
+  });
+
+  it("Tests that an address another contact holds is refused, as in the form", async () => {
+    mockResolveImpl = points({ "pepe.zec": "u1same", "ana.zec": "u1same", "bob.zec": "u1pepeold" });
+    const dialog = await check(pepe, ana, bob);
+    expect(dialog.getByText("Duplicate address")).toBeInTheDocument();
+    expect(dialog.queryByRole("button", acceptFor("Bob"))).not.toBeInTheDocument();
+
+    fireEvent.click(dialog.getByRole("button", acceptFor("Pepe")));
+    // Pepe took u1same, so Ana cannot; Pepe left u1pepeold, so Bob can.
+    expect(dialog.queryByRole("button", acceptFor("Ana"))).not.toBeInTheDocument();
+    expect(dialog.getByRole("button", acceptFor("Bob"))).toBeInTheDocument();
+  });
+
+  it("Tests that an address this wallet does not recognise cannot be accepted", async () => {
+    (native.parse_address as jest.Mock).mockResolvedValue(null);
+    mockResolveImpl = points({ "pepe.zec": "nonsense" });
+    const dialog = await check(pepe);
+    expect(dialog.getByText("Invalid address")).toBeInTheDocument();
+    expect(dialog.queryByRole("button", acceptFor("Pepe"))).not.toBeInTheDocument();
+  });
+
+  it("Tests that accepting a change closes the form editing that contact, which holds the old address", async () => {
+    mockResolveImpl = points({ "pepe.zec": "u1pepenew" });
+    render(<Book initial={[pepe]} />);
+    fireEvent.click(screen.getByRole("button", { name: "More actions for Pepe" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Edit contact" }));
+    fireEvent.click(screen.getByRole("button", { name: "Check names" }));
+    fireEvent.click(await screen.findByRole("button", acceptFor("Pepe")));
+    expect(screen.queryByDisplayValue("u1pepeold")).not.toBeInTheDocument();
   });
 });

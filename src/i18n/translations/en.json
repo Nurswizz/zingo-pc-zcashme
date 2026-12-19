@@ -740,7 +740,17 @@
     "confirm-shape": "Addresses on other chains are recognised by their shape, and some chains share a shape.",
     "confirm-chain": "Confirm this is a {chain} address: {address}",
     "dup-address-hidden": "Already the contact {label}, listed in your other wallets",
-    "more-actions": "More actions for {name}"
+    "more-actions": "More actions for {name}",
+    "check-names": "Check names",
+    "check-changed-note": "A changed address can mean that the name has a new owner. Ask the person before you accept it.",
+    "check-old": "Old address",
+    "check-new": "New address",
+    "check-accept": "Use the new address",
+    "check-accept-for": "Use the new address for {name}",
+    "check-saved": "New address saved",
+    "check-gone": "Nobody holds these names any more. The contacts keep their saved addresses.",
+    "check-failed": "These names could not be checked. Try again in a moment.",
+    "check-unchanged": "Unchanged: {n}"
   },
   "wallets": {
     "add": "Add wallet",

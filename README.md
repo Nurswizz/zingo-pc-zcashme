@@ -25,6 +25,7 @@ Category: Identity, Access & Communication. Challenge: Integrating Zcash Names i
 - **Pasted an address instead?** The wallet finds the Zcash Name that points to it and shows the same card.
 - **Lookalike addresses:** if an address starts and ends like one of your contacts, or like one you paid before, but differs in the middle, the wallet warns you and shows the address you know in full. It also says how many times you have paid this address. Both checks use only data on your computer, so they work with the switch off.
 - **In history:** payments show the recipient's Zcash Name instead of the address, and search finds payments by name. Messages and the dashboard show names too, and the reply address of a received memo is named the same way. This was requested in [zingo-mobile issue 2042](https://github.com/zingolabs/zingo-mobile/issues/2042).
+- **Contacts saved by name:** Check names in the address book asks again where every saved name points. It shows the old and the new address of each one that changed, and saves a change only when you accept it for that contact.
 - **Your own name:** in Receive, pick a free Zcash Name for your address and see its price. The wallet fills in the Send screen with the amount and the memo that Zcash Names expects, and you review and confirm the payment as usual. Once the name is registered, Receive shows it next to the address and can use it as the wallet's name.
 - **Petitions:** write a text and choose the Zcash Names to ask. Each name's address gets a shielded memo with a code of its own, and the holder signs by sending the code back. Both cost only the network fee. A name counts once, and only while it still points to the address that was asked. Nothing is stored outside the wallet's memos, so anyone with the wallet's viewing key can open it in Zingo and recount.
 - **Through Nym:** while the wallet's Nym mixnet is on, every name lookup goes through it, so Zcash.me and the ZNS indexer do not see your IP address.
@@ -36,7 +37,7 @@ Category: Identity, Access & Communication. Challenge: Integrating Zcash Names i
 
 **Tools:** Zingo PC and ZingoLib, `zcashname-sdk` (forward and reverse lookup), the public Zcash.me lookup API, the wallet's own Nym client for the lookups.
 
-**What stays private?** Amounts, memos and balances are never sent to these services. With the switch off, the wallet asks only about a name you type yourself, or one in a petition that you press a button to check.
+**What stays private?** Amounts, memos and balances are never sent to these services. With the switch off, the wallet asks only about a name you type yourself, one saved with a contact when you pay them or press Check names, or one in a petition that you press a button to check.
 
 **Who can access what?** With the switch on, Zcash.me sees which name you look up, and the ZNS indexer sees which addresses you paste, have paid, or were given to reply to, unless they are saved as contacts. While the Nym mixnet is on, which is the default, these requests go through it, so the servers see a Nym exit instead of your IP address. If Nym is not ready, the lookup fails instead of going out directly. If you turn the mixnet off, the requests go directly and both servers see your IP address.
 

@@ -740,7 +740,17 @@
     "confirm-shape": "Endereços de outras redes são reconhecidos pelo formato, e algumas redes compartilham o formato.",
     "confirm-chain": "Confirme que é um endereço de {chain}: {address}",
     "dup-address-hidden": "Já é o contato {label}, listado nas suas outras carteiras",
-    "more-actions": "Mais ações para {name}"
+    "more-actions": "Mais ações para {name}",
+    "check-names": "Verificar nomes",
+    "check-changed-note": "Uma mudança de endereço pode significar que o nome tem um novo dono. Pergunte à pessoa antes de aceitar.",
+    "check-old": "Endereço antigo",
+    "check-new": "Endereço novo",
+    "check-accept": "Usar o endereço novo",
+    "check-accept-for": "Usar o endereço novo para {name}",
+    "check-saved": "Endereço novo salvo",
+    "check-gone": "Ninguém mais tem estes nomes. Os contatos mantêm os endereços salvos.",
+    "check-failed": "Não foi possível verificar estes nomes. Tente de novo em instantes.",
+    "check-unchanged": "Sem mudanças: {n}"
   },
   "wallets": {
     "add": "Adicionar carteira",

@@ -1,5 +1,5 @@
 import React, { useContext, useEffect, useMemo, useState } from "react";
-import { BookUserIcon, QrCodeIcon, SearchXIcon } from "lucide-react";
+import { BookUserIcon, QrCodeIcon, RefreshCwIcon, SearchXIcon } from "lucide-react";
 import styles from "./Addressbook.module.css";
 import { AddressBookEntryClass, AddressKindEnum, ServerChainNameEnum, ZEC_SWAP_CHAIN } from "../appstate";
 import Utils, { type AddressDisplayKind, displayKindOf } from "../../utils/utils";
@@ -36,6 +36,7 @@ import { EmptyState } from "../ui/EmptyState";
 import { Modal } from "../ui/Modal";
 import ContactRow from "./components/ContactRow";
 import ContactQrModal from "./components/ContactQrModal";
+import NameCheckModal from "./components/NameCheckModal";
 
 type Filter = "all" | "zcash" | "swap";
 
@@ -100,6 +101,7 @@ const AddressBook: React.FC<AddressBookProps> = ({
   const [showAllNetworks, setShowAllNetworks] = useState<boolean>(false);
   const [qrFor, setQrFor] = useState<AddressBookEntryClass | null>(null);
   const [deleting, setDeleting] = useState<AddressBookEntryClass | null>(null);
+  const [checkingNames, setCheckingNames] = useState<boolean>(false);
 
   const currentChain: ServerChainNameEnum = currentWallet
     ? currentWallet.chain_name
@@ -191,10 +193,17 @@ const AddressBook: React.FC<AddressBookProps> = ({
   // Zcash contacts: a Bitcoin address has no network of ours to belong to.
   // A swap's own address is reserved for that swap and used once: not a contact.
   const swapAddresses = useSwapAddresses();
+  const contacts: AddressBookEntryClass[] = useMemo(
+    () =>
+      addressBook.filter(
+        (entry) => !entry.own && !swapAddresses.has(entry.address) && !ownAddresses.has(entry.address),
+      ),
+    [addressBook, swapAddresses, ownAddresses],
+  );
+  const namedContacts = contacts.filter((entry) => !!entry.znsAlias && entry.chain === currentChain);
   const contactsShown: AddressBookEntryClass[] = useMemo(
     () =>
-      addressBook
-        .filter((entry) => !entry.own && !swapAddresses.has(entry.address) && !ownAddresses.has(entry.address))
+      contacts
         .filter((entry) => {
           const isZec = (entry.swapChain ?? ZEC_SWAP_CHAIN) === ZEC_SWAP_CHAIN;
           if (!showAllNetworks && isZec && entry.chain !== currentChain) return false;
@@ -207,7 +216,7 @@ const AddressBook: React.FC<AddressBookProps> = ({
           );
         })
         .sort((a, b) => a.label.localeCompare(b.label)),
-    [addressBook, swapAddresses, ownAddresses, showAllNetworks, currentChain, filter, query],
+    [contacts, showAllNetworks, currentChain, filter, query],
   );
 
   // Scanning fills only the address: nothing a payment request carries
@@ -322,6 +331,21 @@ const AddressBook: React.FC<AddressBookProps> = ({
     return null;
   };
 
+  /** A plain Zcash address, checked against the current network. */
+  const checkZcashAddress = async (
+    address: string,
+  ): Promise<{ error: string | null; kind: AddressDisplayKind | undefined }> => {
+    const info = await Utils.getAddressInfo(address, currentChain);
+    const kind: AddressDisplayKind | undefined = info && displayKindOf(info);
+    const saplingOnly: boolean =
+      info?.kind === AddressKindEnum.sapling ||
+      (info?.kind === AddressKindEnum.unified && info.receivers.length === 1 && info.receivers[0] === "sapling");
+    return {
+      error: kind === undefined ? t("addressbook.invalid-address") : saplingOnly ? t("addressbook.no-sapling") : null,
+      kind,
+    };
+  };
+
   const validateAddress = async (address: string) => {
     // A non-ZEC contact: its address is checked against its own chain's rules.
     if (swapChain !== ZEC_SWAP_CHAIN) {
@@ -368,16 +392,9 @@ const AddressBook: React.FC<AddressBookProps> = ({
       };
     }
 
-    // A plain Zcash address, checked against the current network.
-    const info = await Utils.getAddressInfo(address, currentChain);
-    const _addressKind: AddressDisplayKind | undefined = info && displayKindOf(info);
-    const saplingOnly: boolean =
-      info?.kind === AddressKindEnum.sapling ||
-      (info?.kind === AddressKindEnum.unified && info.receivers.length === 1 && info.receivers[0] === "sapling");
-    let _addressError: string | null =
-      address === "" || _addressKind !== undefined ? null : t("addressbook.invalid-address");
-    if (!_addressError && saplingOnly) _addressError = t("addressbook.no-sapling");
-    if (!_addressError) _addressError = duplicateError(others.find((entry) => entry.address === address));
+    const { error, kind: _addressKind } = await checkZcashAddress(address);
+    const _addressError: string | null =
+      (address === "" ? null : error) ?? duplicateError(others.find((entry) => entry.address === address));
     return { _addressError, _addressKind, _isZns: false };
   };
 
@@ -429,6 +446,11 @@ const AddressBook: React.FC<AddressBookProps> = ({
                 label={t("addressbook.all-networks-label")}
               />
             </label>
+            {namedContacts.length > 0 && (
+              <Button variant="secondary" size="small" icon={RefreshCwIcon} onClick={() => setCheckingNames(true)}>
+                {t("addressbook.check-names")}
+              </Button>
+            )}
           </div>
 
           <Card className={styles.listCard}>
@@ -536,6 +558,31 @@ const AddressBook: React.FC<AddressBookProps> = ({
           }
           modalIsOpen
           closeModal={() => setQrFor(null)}
+        />
+      )}
+
+      {checkingNames && (
+        <NameCheckModal
+          contacts={namedContacts}
+          chain={currentChain}
+          addressProblem={async (address) => (await checkZcashAddress(address)).error}
+          duplicate={(contact, address) =>
+            duplicateError(
+              addressBook.find((entry) => !entry.own && entry.label !== contact.label && entry.address === address),
+            )
+          }
+          onAccept={(contact, address) => {
+            if (editing?.label === contact.label) clearFields();
+            editAddressBookEntry(
+              contact.label,
+              contact.label,
+              address,
+              currentChain,
+              contact.swapChain,
+              contact.znsAlias,
+            );
+          }}
+          onClose={() => setCheckingNames(false)}
         />
       )}
 

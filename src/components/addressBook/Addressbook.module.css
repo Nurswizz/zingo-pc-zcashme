@@ -179,6 +179,25 @@
   color: var(--fg-muted);
 }
 
+/* ---------- Checking the names ---------- */
+
+.nameCheck {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-8);
+}
+
+.nameCheck dl {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.nameProblem {
+  color: var(--fg-danger);
+  font-size: var(--text-xs);
+}
+
 /* ---------- A contact's QR ---------- */
 
 .qrTitle {

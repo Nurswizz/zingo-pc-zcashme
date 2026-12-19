@@ -740,7 +740,17 @@
     "confirm-shape": "Las direcciones de otras cadenas se reconocen por su forma, y algunas cadenas comparten forma.",
     "confirm-chain": "Confirma que es una dirección de {chain}: {address}",
     "dup-address-hidden": "Ya es el contacto {label}, que aparece en tus otras billeteras",
-    "more-actions": "Más acciones para {name}"
+    "more-actions": "Más acciones para {name}",
+    "check-names": "Comprobar nombres",
+    "check-changed-note": "Un cambio de dirección puede significar que el nombre tiene otro dueño. Pregunta a la persona antes de aceptarlo.",
+    "check-old": "Dirección anterior",
+    "check-new": "Dirección nueva",
+    "check-accept": "Usar la dirección nueva",
+    "check-accept-for": "Usar la dirección nueva para {name}",
+    "check-saved": "Dirección nueva guardada",
+    "check-gone": "Nadie tiene ya estos nombres. Los contactos conservan sus direcciones guardadas.",
+    "check-failed": "No se pudieron comprobar estos nombres. Inténtalo de nuevo en un momento.",
+    "check-unchanged": "Sin cambios: {n}"
   },
   "wallets": {
     "add": "Añadir billetera",

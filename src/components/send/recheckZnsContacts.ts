@@ -41,26 +41,21 @@ export const znsContactFor = (
       (entry.address === toaddr.to || (!!toaddr.znsAlias && isSameZnsAlias(entry.znsAlias, toaddr.znsAlias))),
   );
 
-/**
- * Resolve again, skipping the cache, the name of every recipient that is a
- * contact saved from one, and compare it with the address the contact holds.
- * Each name is asked once, all at the same time, each bounded.
- */
-export const recheckZnsContacts = async (
-  toaddrs: ToAddrClass[],
-  addressBook: AddressBookEntryClass[],
-  chain: ServerChainNameEnum,
-  resolve: (alias: string, chain: ServerChainNameEnum) => Promise<ZnsResolveResult> = (alias, c) =>
-    resolveZnsAlias(alias, c, { fresh: true }),
-  timeoutMs: number = RECHECK_TIMEOUT_MS,
-): Promise<ZnsRecheckType> => {
-  const contacts = toaddrs
-    .map((toaddr) => ({ toaddr, contact: znsContactFor(toaddr, addressBook, chain) }))
-    .filter((pair): pair is { toaddr: ToAddrClass; contact: AddressBookEntryClass } => !!pair.contact);
+type Resolve = (alias: string, chain: ServerChainNameEnum) => Promise<ZnsResolveResult>;
 
+/**
+ * Where each name points now, skipping the cache: null when the resolver did not
+ * answer. Each name is asked once, all at the same time, each bounded.
+ */
+export const resolveAgain = async (
+  aliases: string[],
+  chain: ServerChainNameEnum,
+  resolve: Resolve = (alias, c) => resolveZnsAlias(alias, c, { fresh: true }),
+  timeoutMs: number = RECHECK_TIMEOUT_MS,
+): Promise<Map<string, ZnsResolveResult | null>> => {
   const answers = new Map<string, ZnsResolveResult | null>();
   await Promise.all(
-    [...new Set(contacts.map(({ contact }) => contact.znsAlias as string))].map(async (alias) => {
+    [...new Set(aliases)].map(async (alias) => {
       const timeout = new Promise<null>((done) => setTimeout(() => done(null), timeoutMs));
       try {
         answers.set(alias, await Promise.race([resolve(alias, chain), timeout]));
@@ -68,6 +63,30 @@ export const recheckZnsContacts = async (
         answers.set(alias, null);
       }
     }),
+  );
+  return answers;
+};
+
+/**
+ * Resolve again the name of every recipient that is a contact saved from one,
+ * and compare it with the address the contact holds.
+ */
+export const recheckZnsContacts = async (
+  toaddrs: ToAddrClass[],
+  addressBook: AddressBookEntryClass[],
+  chain: ServerChainNameEnum,
+  resolve?: Resolve,
+  timeoutMs?: number,
+): Promise<ZnsRecheckType> => {
+  const contacts = toaddrs
+    .map((toaddr) => ({ toaddr, contact: znsContactFor(toaddr, addressBook, chain) }))
+    .filter((pair): pair is { toaddr: ToAddrClass; contact: AddressBookEntryClass } => !!pair.contact);
+
+  const answers = await resolveAgain(
+    contacts.map(({ contact }) => contact.znsAlias as string),
+    chain,
+    resolve,
+    timeoutMs,
   );
 
   const result: ZnsRecheckType = { checks: {}, moved: [], gone: [] };

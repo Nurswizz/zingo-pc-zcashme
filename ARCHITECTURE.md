@@ -8,6 +8,7 @@
 - Интерфейс (`src/`): `utils/zcashMe.ts` (профиль и доверие к нему), `utils/reverseNames.ts` (имена ZNS по адресу для истории, сообщений и главного экрана, с обратной проверкой и кешем), `utils/useNameProfiles.ts` (согласие пользователя), `components/send/components/RecipientProfile.tsx` (карточка получателя; если в профиле другой адрес, `SendConfirmModal.tsx` не даёт отправить без галочки), `components/send/useFoundName.ts` (имя по вставленному адресу).
 - Регистрация имени: `utils/znsClaim.ts` (цены, memo, встроенный адрес оплаты и сверка с реестром через `zns:treasury`) и `components/receive/components/ClaimNameModal.tsx`. Окно только заполняет экран отправки, сам платёж идёт обычным путём.
 - Петиции: `utils/petitions.ts` (формат memo и подсчёт подписей из истории кошелька, без своего хранилища) и `components/petitions/`. Код уходит на адрес имени, подпись это возврат кода. Отправка идёт через обычный экран.
+- Проверка имён в контактах: `components/addressBook/components/NameCheckModal.tsx` спрашивает имена заново через `resolveAgain` из `components/send/recheckZnsContacts.ts`. Новый адрес сохраняется только по нажатию для каждого контакта.
 - Проверка по данным кошелька, без сети: `components/send/recipientHistory.ts` (похожий адрес, прошлые платежи) и `components/send/components/RecipientCheck.tsx`.
 
 Внешние сервисы: `zcash.me/api/lookup` (публичный, без ключа) и индексатор ZNS. Оба видят, о ком спрашивают, поэтому функция выключена по умолчанию. IP-адрес они видят, только если пользователь выключил Nym.
