@@ -948,6 +948,8 @@
     "memo-off": "Memos só para endereços Unified ou Sapling",
     "memo-too-long": "O memo é longo demais",
     "reply-to": "Endereço de resposta",
+    "reply-me": "Permitir que me respondam",
+    "reply-me-help": "Adiciona seu endereço ao memo. O destinatário saberá seu endereço.",
     "add-recipient": "Adicionar destinatário",
     "add-first": "Primeiro dê um endereço a este destinatário",
     "up-to": "Até {max} destinatários por envio",

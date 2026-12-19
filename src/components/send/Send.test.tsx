@@ -345,6 +345,16 @@ describe("Send", () => {
       expect(lastState.toaddrs[0].znsAlias).toBe("alice.zcash");
     });
 
+    it("Tests that the reply address goes to its own recipient, and a payment request filling the row drops it", async () => {
+      render(<StatefulSend initial={stateWith({ to: "u1one" }, { to: "u1two" })} />);
+      act(() => rowProps(0).updateReplyTo("\nReply to: \nu1me"));
+      expect(rowProps(0).toaddr.memoReplyTo).toBe("\nReply to: \nu1me");
+      expect(rowProps(1).toaddr.memoReplyTo).toBe("");
+
+      await act(async () => rowProps(0).updateToField("zcash:u1shop", null, null));
+      expect(rowProps(0).toaddr).toMatchObject({ to: "u1shop", memo: "hi", memoReplyTo: "" });
+    });
+
     it("setMaxAmount trims precision and clamps negative to zero", () => {
       const setSendPageState = jest.fn();
       render(<Send sendTransaction={jest.fn()} setSendPageState={setSendPageState} />);

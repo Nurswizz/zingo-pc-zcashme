@@ -189,6 +189,7 @@ const Send: React.FC<SendProps> = ({ sendTransaction, setSendPageState, addAddre
         row.to = target.address ?? "";
         row.amount = target.amount ?? 0;
         row.memo = target.memoString ?? "";
+        row.memoReplyTo = "";
         row.label = target.label ?? "";
         row.message = target.message ?? "";
         row.znsAlias = "";
@@ -310,6 +311,12 @@ const Send: React.FC<SendProps> = ({ sendTransaction, setSendPageState, addAddre
     });
   };
 
+  const updateReplyTo = (id: number, memoReplyTo: string) => {
+    updateRow(id, (toAddr: ToAddrClass) => {
+      toAddr.memoReplyTo = memoReplyTo;
+    });
+  };
+
   const setMaxAmount = (id: number, total: number) => {
     updateRow(id, (toAddr: ToAddrClass) => {
       toAddr.amount = Number(Utils.maxPrecisionTrimmed(total < 0 ? 0 : total));
@@ -425,6 +432,7 @@ const Send: React.FC<SendProps> = ({ sendTransaction, setSendPageState, addAddre
               amountFrozen={modalIsOpen}
               updateToField={(address, amount, memo) => updateToField(toaddr.id, address, amount, memo)}
               updateZnsAlias={(znsAlias) => updateZnsAlias(toaddr.id, znsAlias)}
+              updateReplyTo={(memoReplyTo) => updateReplyTo(toaddr.id, memoReplyTo)}
               fromAmount={totalAmountAvailable}
               maxAmount={maxForRow(toaddr.id)}
               setMaxAmount={(total) => setMaxAmount(toaddr.id, total)}

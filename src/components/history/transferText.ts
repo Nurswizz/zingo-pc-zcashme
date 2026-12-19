@@ -108,11 +108,13 @@ export function transferStateKey(vt: ValueTransferClass): string {
 export const claimedSender = (vt: ValueTransferClass): string =>
   vt.type === ValueTransferKindEnum.received ? splitReplyTo(vt.memos).replyTo.trim() : "";
 
+/** What comes between a memo and the address to reply to. */
+export const REPLY_TO_MARKER = "\nReply to: \n";
+
 /** The memo with its reply-to address taken off the end, as Send writes it. */
 export function splitReplyTo(memos: string[] | undefined): { memo: string; replyTo: string } {
   const all: string = (memos ?? []).join("");
-  const marker = "\nReply to: \n";
-  const at = all.lastIndexOf(marker);
+  const at = all.lastIndexOf(REPLY_TO_MARKER);
   if (at < 0) return { memo: (memos ?? []).filter((m) => !!m).join("\n"), replyTo: "" };
-  return { memo: all.slice(0, at), replyTo: all.slice(at + marker.length) };
+  return { memo: all.slice(0, at), replyTo: all.slice(at + REPLY_TO_MARKER.length) };
 }

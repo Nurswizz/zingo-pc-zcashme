@@ -3,6 +3,8 @@ import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { render } from "../../../test-utils";
 import ToAddrBox from "./ToAddrBox";
 import { ToAddrClass, ServerChainNameEnum, AddressBookEntryClass, AddressKindEnum } from "../../appstate";
+import UnifiedAddressClass from "../../appstate/classes/UnifiedAddressClass";
+import { splitReplyTo } from "../../history/transferText";
 import { _clearReverseNamesForTests } from "../../../utils/reverseNames";
 import { _clearProfilesForTests } from "../../../utils/zcashMe";
 
@@ -57,6 +59,7 @@ const makeProps = (overrides: Partial<React.ComponentProps<typeof ToAddrBox>> = 
     fiat: { currency: "USD" as const, price: 100 },
     updateToField: jest.fn(),
     updateZnsAlias: jest.fn(),
+    updateReplyTo: jest.fn(),
     fromAmount: 10,
     maxAmount: 10,
     setMaxAmount: jest.fn(),
@@ -841,5 +844,90 @@ describe("ToAddrBox in a batch", () => {
       render(<ToAddrBox {...makeProps({ toaddr, index: 1, total: 2, collapsed: true })} />);
       await waitFor(() => expect(screen.getByText(/ ZEC$/)).toHaveClass(styles.collapsedAmountBad));
     });
+  });
+});
+
+describe("ToAddrBox — letting the recipient reply", () => {
+  const OWN = "u1mine00000000000000000000";
+  const addressIs = (address_kind: string) =>
+    (native.parse_address as jest.Mock).mockResolvedValue(
+      JSON.stringify({ status: "success", address_kind, chain_name: "main", receivers_available: ["orchard"] }),
+    );
+  // Keeps the row the way Send does, so what the box reports comes back to it.
+  let row: ToAddrClass;
+  const Row = (props: Partial<React.ComponentProps<typeof ToAddrBox>>) => {
+    const [, redraw] = React.useState(0);
+    const change = (update: () => void) => {
+      update();
+      redraw((n) => n + 1);
+    };
+    return (
+      <ToAddrBox
+        {...makeProps({ toaddr: row, ...props })}
+        updateToField={(to, _amount, memo) =>
+          change(() => {
+            if (to !== null) row.to = to;
+            if (memo !== null) row.memo = memo;
+          })
+        }
+        updateReplyTo={(memoReplyTo) => change(() => (row.memoReplyTo = memoReplyTo))}
+      />
+    );
+  };
+  const open = (fields: Partial<ToAddrClass> = {}, props: Partial<React.ComponentProps<typeof ToAddrBox>> = {}) => {
+    row = Object.assign(new ToAddrClass(), { to: "u1friend", ...fields });
+    render(<Row {...props} />, {
+      contextOverrides: {
+        addressesUnified: [new UnifiedAddressClass(0, 0, OWN, true, true, true)],
+      },
+    });
+  };
+  const box = () => screen.findByRole("checkbox", { name: "Let them reply to me" });
+  const typeMemo = (value: string) =>
+    fireEvent.change(screen.getByRole("textbox", { name: "Memo" }), { target: { value } });
+
+  beforeEach(() => addressIs("unified"));
+
+  it("Tests that it is off until ticked, then adds a line History reads back, and off again removes it", async () => {
+    open({ memo: "hi" });
+    expect(await box()).not.toBeChecked();
+    expect(await box()).toHaveAccessibleDescription(/will learn your address/);
+    expect(row.memoReplyTo).toBe("");
+
+    fireEvent.click(await box());
+    expect(row.memoReplyTo).toBe(`\nReply to: \n${OWN}`);
+    expect(splitReplyTo([row.memo + row.memoReplyTo])).toEqual({ memo: "hi", replyTo: OWN });
+    expect(await box()).toBeChecked();
+
+    fireEvent.click(await box());
+    expect(row.memoReplyTo).toBe("");
+  });
+
+  it("Tests that it is taken off when the recipient becomes one that takes no memo", async () => {
+    open();
+    fireEvent.click(await box());
+    addressIs("transparent");
+    fireEvent.change(screen.getByRole("textbox", { name: "Recipient address" }), { target: { value: "t1shop" } });
+    await waitFor(() => expect(row.memoReplyTo).toBe(""));
+    expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
+  });
+
+  it("Tests that it is taken off and not offered for a memo Zcash Names reads whole", async () => {
+    open({ memo: "ZNS" });
+    fireEvent.click(await box());
+    expect(row.memoReplyTo).not.toBe("");
+    typeMemo("ZNS:claim:1y:maria:u1maria");
+    expect(row.memoReplyTo).toBe("");
+    expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
+  });
+
+  it("Tests that the added line counts towards the memo's limit", async () => {
+    const onStatusChange = jest.fn();
+    open({ memo: "a".repeat(500), amount: 1 }, { onStatusChange });
+    const tick = await box();
+    await waitFor(() => expect(onStatusChange).toHaveBeenLastCalledWith(expect.objectContaining({ valid: true })));
+    fireEvent.click(tick);
+    expect(await screen.findByText("Memo is too long")).toBeInTheDocument();
+    expect(onStatusChange).toHaveBeenLastCalledWith(expect.objectContaining({ valid: false }));
   });
 });

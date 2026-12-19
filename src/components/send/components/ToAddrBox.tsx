@@ -1,4 +1,4 @@
-import React, { useContext, useEffect, useMemo, useRef, useState } from "react";
+import React, { useContext, useEffect, useId, useMemo, useRef, useState } from "react";
 import styles from "../Send.module.css";
 import { AddressBookEntryClass, AddressKindEnum, ServerChainNameEnum, ToAddrClass } from "../../appstate";
 import Utils from "../../../utils/utils";
@@ -36,10 +36,12 @@ import IconButton from "../../ui/IconButton";
 import Button from "../../ui/Button";
 import { Badge } from "../../ui/Badge";
 import { Card } from "../../ui/Card";
+import { Checkbox } from "../../ui/Choice";
 import TextField, { FieldTone, TextArea } from "../../ui/TextField";
 import { useI18n } from "../../../i18n/i18n";
 import { useSwapAddresses } from "../../swap/useSwapAddresses";
 import { addressName } from "../../addressBook/AddressbookImpl";
+import { REPLY_TO_MARKER } from "../../history/transferText";
 import type { FiatValue } from "../../../price/fiatCurrencies";
 import { useDiscreet } from "../../common/useDiscreet";
 
@@ -61,6 +63,7 @@ type ToAddrBoxProps = {
   amountFrozen?: boolean;
   updateToField: (address: string | null, amount: string | null, memo: string | null) => void;
   updateZnsAlias: (znsAlias: string) => void;
+  updateReplyTo: (memoReplyTo: string) => void;
   fromAmount: number;
   // What is left for this row once the other rows, and the outputs they add to
   // the fee, are paid for.
@@ -93,6 +96,7 @@ const ToAddrBox = ({
   amountFrozen,
   updateToField,
   updateZnsAlias,
+  updateReplyTo,
   fromAmount,
   maxAmount,
   setMaxAmount,
@@ -259,6 +263,14 @@ const ToAddrBox = ({
       cancelled = true;
     };
   }, [fromAmount, fiat, serverChainName, block, toLocal, amountLocal, memoLocal, toaddr.memoReplyTo]);
+
+  // The mint and the petitions read a "ZNS:" memo whole: a line added to it would break a paid request.
+  const ownAddress: string = addressesUnified[0]?.encoded_address ?? "";
+  const canOfferReply: boolean = !isMemoDisabled && !memoLocal.startsWith("ZNS:") && !!ownAddress;
+  const replyHelpId = useId();
+  useEffect(() => {
+    if (toaddr.memoReplyTo && !canOfferReply) updateReplyTo("");
+  });
 
   // Returns the contact label for `addr` if it matches an address-book entry
   // ON THE CURRENT NETWORK. Cross-network matches are filtered out so the user
@@ -642,6 +654,19 @@ const ToAddrBox = ({
               updateToField(null, null, e.target.value);
             }}
           />
+          {canOfferReply && (
+            <div>
+              <Checkbox
+                label={t("sendscreen.reply-me")}
+                aria-describedby={replyHelpId}
+                checked={!!toaddr.memoReplyTo}
+                onChange={(e) => updateReplyTo(e.target.checked ? REPLY_TO_MARKER + ownAddress : "")}
+              />
+              <div id={replyHelpId} className={styles.help}>
+                {t("sendscreen.reply-me-help")}
+              </div>
+            </div>
+          )}
           {!isMemoDisabled && !!toaddr.memoReplyTo && (
             <TextArea aria-label={t("sendscreen.reply-to")} mono rows={2} value={toaddr.memoReplyTo} disabled />
           )}

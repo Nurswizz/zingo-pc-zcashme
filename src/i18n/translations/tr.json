@@ -948,6 +948,8 @@
     "memo-off": "Notlar yalnızca Unified veya Sapling adresleri için",
     "memo-too-long": "Not çok uzun",
     "reply-to": "Yanıt adresi",
+    "reply-me": "Bana yanıt verebilsin",
+    "reply-me-help": "Adresinizi nota ekler. Alıcı adresinizi öğrenir.",
     "add-recipient": "Alıcı ekle",
     "add-first": "Önce bu alıcıya bir adres ver",
     "up-to": "Gönderim başına en fazla {max} alıcı",

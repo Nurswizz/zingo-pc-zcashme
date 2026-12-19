@@ -948,6 +948,8 @@
     "memo-off": "Memos only for Unified or Sapling addresses",
     "memo-too-long": "Memo is too long",
     "reply-to": "Reply-to address",
+    "reply-me": "Let them reply to me",
+    "reply-me-help": "Adds your address to the memo. The recipient will learn your address.",
     "add-recipient": "Add recipient",
     "add-first": "Give this recipient an address first",
     "up-to": "Up to {max} recipients per send",
