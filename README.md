@@ -17,6 +17,8 @@ Category: Identity, Access & Communication. Challenge: Integrating Zcash Names i
 **How does it work?**
 
 - **Before sending:** type a Zcash Name and see the recipient's Zcash.me profile: name, verified social links, and whether the owner proved the address. The card appears again at the review step and is compared with the address actually being paid.
+- **Pasted an address instead?** The wallet finds the Zcash Name that points to it and shows the same card.
+- **Lookalike addresses:** if an address starts and ends like one of your contacts, or like one you paid before, but differs in the middle, the wallet warns you and shows the address you know in full. It also says how many times you have paid this address. Both checks use only data on your computer, so they work with the switch off.
 - **In history:** payments show the recipient's Zcash Name instead of the address, and search finds payments by name. Messages and the dashboard show names too. This was requested in [zingo-mobile issue 2042](https://github.com/zingolabs/zingo-mobile/issues/2042).
 - **Opt-in:** it is off by default. Turn on "Show names from Zcash.me and ZNS" in Settings, App Security.
 
@@ -28,7 +30,7 @@ Category: Identity, Access & Communication. Challenge: Integrating Zcash Names i
 
 **What stays private?** Amounts, memos and balances are never sent to these services. With the switch off, this feature makes no requests.
 
-**Who can access what?** With the switch on, Zcash.me sees which name you look up, and the ZNS indexer sees which addresses you paid and have not saved as contacts. These requests go directly, not through the Nym mixnet, so both servers also see your IP address.
+**Who can access what?** With the switch on, Zcash.me sees which name you look up, and the ZNS indexer sees which addresses you paste or have paid, unless they are saved as contacts. These requests go directly, not through the Nym mixnet, so both servers also see your IP address.
 
 **Trust rules**
 
@@ -69,16 +71,19 @@ yarn test:run
 By hand, without any funds:
 
 1. Open Send and type a registered name, for example from the [Zcash Names explorer](https://www.zcashnames.com/). Expected: a card with the profile and its verification state.
-2. Turn the switch off and type the name again. Expected: no card.
+2. Paste that name's full address instead. Expected: the same card, found by the address.
+3. Turn the switch off and type the name again. Expected: no card.
+4. Save a contact, then paste its address with a few characters changed in the middle. Expected: Zingo calls it invalid, because the checksum no longer matches. The lookalike warning needs a valid address, so it is covered by automated tests.
 
 Names in history need a wallet that has paid an address with a Zcash Name.
 
-**Checked by hand** on December 19, 2026, in a mainnet wallet built from this source: the card for a verified and for an unverified profile, and a real payment of 0.001 ZEC sent from this build. A name in history after a real payment has so far been checked only by automated tests.
+**Checked by hand** on December 19, 2026, in a mainnet wallet built from this source: the card for a verified and for an unverified profile, the name found for a pasted address, the note about an earlier payment, and a real payment of 0.001 ZEC sent from this build. A name in history after a real payment has so far been checked only by automated tests.
 
 ## 7. Project Limitations
 
 - Lookups do not use Nym. The native module has no general HTTP function over the mixnet, and ZNS needs POST, which ZingoLib does not offer over Nym yet.
-- Only addresses you paid are looked up, not senders.
+- Only addresses you pay are looked up, not senders.
+- A lookalike is recognised by the first 6 and last 4 characters. Earlier payments are counted from this wallet's own history, so a wallet that is still syncing may count too few.
 - Mainnet only.
 - Addresses are compared as text. Another encoding of the same wallet would show as a different address.
 - Avatars are not loaded, because that would reveal the lookup to one more server.

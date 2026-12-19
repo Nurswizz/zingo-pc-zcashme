@@ -56,6 +56,12 @@
     "profile-mismatch": "Different address",
     "profile-unverified-note": "The owner of this profile has not proved that this address is theirs.",
     "profile-mismatch-note": "The Zcash.me profile with this name holds a different address. ZNS and Zcash.me are separate registries, so the two can differ. Check the address with the recipient before sending.",
+    "paid-never": "No earlier payments to this address",
+    "paid-once": "Paid once before, {last}",
+    "paid-many": "Paid {n} times before, last {last}",
+    "lookalike-contact": "Looks like {name}, but this is a different address",
+    "lookalike-paid": "Looks like an address you paid before, but this is a different one",
+    "lookalike-note": "The start and the end are the same, the middle is not. Scammers make such addresses on purpose. The one you know:",
     "profile-links": "Verified links: {links}",
     "confirm-nym-new": "Send to the new address"
   },

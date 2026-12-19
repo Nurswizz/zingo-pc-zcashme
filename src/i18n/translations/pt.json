@@ -56,6 +56,12 @@
     "profile-mismatch": "Outro endereço",
     "profile-unverified-note": "O dono deste perfil não provou que este endereço é dele.",
     "profile-mismatch-note": "O perfil do Zcash.me com este nome tem outro endereço. ZNS e Zcash.me são registros separados, então podem não coincidir. Confirme o endereço com o destinatário antes de enviar.",
+    "paid-never": "Nenhum pagamento anterior para este endereço",
+    "paid-once": "Um pagamento anterior, {last}",
+    "paid-many": "{n} pagamentos anteriores, o último {last}",
+    "lookalike-contact": "Parece {name}, mas é outro endereço",
+    "lookalike-paid": "Parece um endereço que você já pagou, mas é outro",
+    "lookalike-note": "O início e o fim são iguais, o meio não. Golpistas criam esses endereços de propósito. O que você conhece:",
     "profile-links": "Links verificados: {links}",
     "confirm-nym-new": "Enviar para o endereço novo"
   },

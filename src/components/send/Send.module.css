@@ -104,6 +104,16 @@
   overflow-wrap: anywhere;
 }
 
+.check {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  font-size: var(--text-xs);
+  line-height: var(--leading-xs);
+  color: var(--fg-muted);
+  overflow-wrap: anywhere;
+}
+
 .profileHead {
   display: flex;
   align-items: center;

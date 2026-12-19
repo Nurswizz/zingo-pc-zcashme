@@ -13,6 +13,7 @@ import {
   ValueTransferKindEnum,
   ValueTransferStatusEnum,
 } from "../../appstate";
+import { _clearReverseNamesForTests } from "../../../utils/reverseNames";
 import { UNKNOWN_MIXNET_VIEW } from "../../../rpc/components/mixnetPresenter";
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const buttonStyles = require("../../ui/Button.module.css");
@@ -577,11 +578,20 @@ describe("SendConfirmModal review", () => {
         expect(ipcRenderer.invoke).toHaveBeenCalledWith("zcashme:lookup", "pepe");
       });
 
-      it("Tests that a recipient typed as an address is not looked up", async () => {
+      it("Tests that a pasted address is named by the ZNS name that points to it", async () => {
         mockProfilesOn = true;
+        _clearReverseNamesForTests();
+        (ipcRenderer.invoke as jest.Mock).mockImplementation(async (channel: string) =>
+          channel === "zns:reverse"
+            ? { ok: true, names: ["pepe"] }
+            : channel === "zns:resolve"
+              ? { ok: true, address: to }
+              : { ok: true, profile },
+        );
         render(<SendConfirmModal {...makeProps({ toaddr: { to } })} />);
-        await screen.findByText("Privacy Level");
-        expect(ipcRenderer.invoke).not.toHaveBeenCalledWith("zcashme:lookup", expect.anything());
+        expect(await screen.findByText("Pepe Doe")).toBeInTheDocument();
+        expect(screen.getByText("pepe.zec")).toBeInTheDocument();
+        expect(screen.getByText("Verified on Zcash.me")).toBeInTheDocument();
       });
 
       it("Tests that nothing is asked while profiles are off", async () => {
