@@ -4,6 +4,15 @@ Our Zcash Build Weekend 2026 entry: Zcash.me profiles before you send, and Zcash
 
 Category: Identity, Access & Communication. Challenge: Integrating Zcash Names into Zingo.
 
+![Typing a Zcash Name in Send shows who it belongs to, verified on Zcash.me](docs/screenshots/profile-card.png)
+
+**Try it without any funds:**
+
+1. Download the app for your system from the [latest release](https://github.com/Nurswizz/zingo-pc-zcashme/releases/latest). [Installation](#4-installation) says how to open it. It keeps its data in its own folder, apart from a Zingo wallet you already have.
+2. Create a new **mainnet** wallet and turn on "Show names from Zcash.me and ZNS" in Settings, App Security.
+3. When the sidebar says "Mixnet ready", open Send and type `zechariah`. The card from the picture appears, usually after about 6.5 seconds, because the lookup goes through Nym.
+4. Copy `zеchariah` into the same field. Its "e" is a Cyrillic letter, so the wallet refuses to look it up and says why.
+
 ## 1. Team
 
 | Name | Role |
@@ -32,6 +41,22 @@ Category: Identity, Access & Communication. Challenge: Integrating Zcash Names i
 - **Petitions:** write a text and choose the Zcash Names to ask. Each name's address gets a shielded memo with a code of its own, and the holder signs by sending the code back. Both cost only the network fee. A name counts once, and only while it still points to the address that was asked. Nothing is stored outside the wallet's memos, so anyone with the wallet's viewing key can open it in Zingo and recount.
 - **Through Nym:** while the wallet's Nym mixnet is on, every name lookup goes through it, so Zcash.me and the ZNS indexer do not see your IP address.
 - **Opt-in:** it is off by default. Turn on "Show names from Zcash.me and ZNS" in Settings, App Security.
+
+**What it looks like**
+
+A pasted address gets its name and the same card:
+
+![A pasted address is recognised as zechariah.zec](docs/screenshots/pasted-address.png)
+
+Your own name, and a petition signed by the holder of a name (both on testnet):
+
+| Get a Zcash Name | Petition |
+|---|---|
+| ![Picking a free name and seeing its price](docs/screenshots/get-a-name.png) | ![One signature of one asked is counted](docs/screenshots/petition.png) |
+
+Check names in the address book, after a name began to point to another address (on testnet):
+
+<img src="docs/screenshots/check-names.png" width="440" alt="The old and the new address of a contact, saved only when accepted">
 
 ## 3. Zcash Integration
 
