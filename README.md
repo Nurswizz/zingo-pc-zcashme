@@ -25,13 +25,14 @@ Category: Identity, Access & Communication. Challenge: Integrating Zcash Names i
 - **Pasted an address instead?** The wallet finds the Zcash Name that points to it and shows the same card.
 - **Lookalike addresses:** if an address starts and ends like one of your contacts, or like one you paid before, but differs in the middle, the wallet warns you and shows the address you know in full. It also says how many times you have paid this address. Both checks use only data on your computer, so they work with the switch off.
 - **In history:** payments show the recipient's Zcash Name instead of the address, and search finds payments by name. Messages and the dashboard show names too. This was requested in [zingo-mobile issue 2042](https://github.com/zingolabs/zingo-mobile/issues/2042).
+- **Through Nym:** while the wallet's Nym mixnet is on, every name lookup goes through it, so Zcash.me and the ZNS indexer do not see your IP address.
 - **Opt-in:** it is off by default. Turn on "Show names from Zcash.me and ZNS" in Settings, App Security.
 
 ## 3. Zcash Integration
 
 **How does it contribute to Zcash?** It connects two ecosystem services, Zcash Name Service and Zcash.me, inside an existing shielded wallet.
 
-**Tools:** Zingo PC and ZingoLib, `zcashname-sdk` (forward and reverse lookup), the public Zcash.me lookup API.
+**Tools:** Zingo PC and ZingoLib, `zcashname-sdk` (forward and reverse lookup), the public Zcash.me lookup API, the wallet's own Nym client for the lookups.
 
 **What stays private?** Amounts, memos and balances are never sent to these services. With the switch off, this feature makes no requests.
 
@@ -48,7 +49,16 @@ Category: Identity, Access & Communication. Challenge: Integrating Zcash Names i
 
 ## 4. Installation
 
-**Prerequisites:** Node.js 22, Yarn 1, stable Rust, CMake.
+**Ready to run on Linux (x64, Ubuntu 24.04 or newer):** download `zingo-pc-names-x86_64.AppImage` from the [latest release](https://github.com/Nurswizz/zingo-pc-zcashme/releases/latest), then:
+
+```bash
+chmod +x zingo-pc-names-x86_64.AppImage
+./zingo-pc-names-x86_64.AppImage
+```
+
+It is called "Zingo PC Names" and keeps its wallet in its own folder, so it does not touch a Zingo wallet you already have. Use it for trying the feature, with small amounts. Then follow the steps in [Testing](#6-testing).
+
+**From source. Prerequisites:** Node.js 22, Yarn 1, stable Rust, CMake.
 
 ```bash
 git clone https://github.com/Nurswizz/zingo-pc-zcashme
@@ -75,7 +85,7 @@ yarn test:run
 
 By hand, without any funds:
 
-1. Open Send and type a registered name, for example from the [Zcash Names explorer](https://www.zcashnames.com/). Expected: a card with the profile and its verification state.
+1. Wait until the sidebar says "Mixnet ready". Open Send and type a registered name, for example from the [Zcash Names explorer](https://www.zcashnames.com/). Expected: a card with the profile and its verification state. Through Nym it usually takes about 6.5 seconds.
 2. Paste that name's full address instead. Expected: the same card, found by the address.
 3. Turn the switch off and type the name again. Expected: no card.
 4. Save a contact, then paste its address with a few characters changed in the middle. Expected: Zingo calls it invalid, because the checksum no longer matches. The lookalike warning needs a valid address, so it is covered by automated tests.
