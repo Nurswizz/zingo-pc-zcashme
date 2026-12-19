@@ -246,6 +246,20 @@ fn set_mixnet_changes_the_open_wallet_nym_setting_when_a_wallet_is_open() {
     .expect("a wallet is open");
 }
 
+/// Nothing leaves without a network access that can hide the sender.
+#[test]
+fn mixnet_fetch_refuses_beside_a_held_read_guard_when_the_wallet_is_offline() {
+    let _serial = serialized();
+    init_offline_wallet();
+    for json in [None, Some("{}".to_string())] {
+        let refused = outcome_under_held_read_lock(|| mixnet_fetch_string("https://zcash.me/", json, 1000));
+        assert!(
+            matches!(&refused, Err(ZingolibError::Read(reason)) if reason.contains("offline")),
+            "{refused:?}"
+        );
+    }
+}
+
 #[test]
 fn total_memobytes_answer_beside_a_held_read_guard() {
     let _serial = serialized();

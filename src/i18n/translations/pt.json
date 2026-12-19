@@ -608,7 +608,7 @@
     "discreet": "Modo discreto (ocultar saldos)",
     "discreet-desc": "Oculta os valores em ZEC e fiat em todas as telas até o Zingo PC reiniciar. Também pelo olho do painel.",
     "name-profiles": "Mostrar nomes do Zcash.me e ZNS",
-    "name-profiles-desc": "Mostra de quem é um endereço em Enviar, Histórico, Mensagens e no Painel. Quando ativado, o Zcash.me e o indexador ZNS podem ver quais nomes e endereços esta carteira consulta, além do seu endereço IP: essas consultas não trafegam via Nym. Desativado, a carteira só consulta um nome ZNS quando você envia para ele ou o salva como contato.",
+    "name-profiles-desc": "Mostra de quem é um endereço em Enviar, Histórico, Mensagens e no Painel. Quando ativado, o Zcash.me e o indexador ZNS podem ver quais nomes e endereços esta carteira consulta. Com a mixnet Nym ligada, essas consultas passam por ela e ocultam seu endereço IP; com a mixnet desligada, ambos também veem seu endereço IP. Com esta opção desativada, a carteira só consulta um nome ZNS quando você envia para ele ou o salva como contato.",
     "migration-title": "Migração Orchard → Ironwood",
     "migration-desc": "Migre notas antigas de Orchard para Ironwood imediatamente ou via plano privado agendado por blocos.",
     "migration-open": "Abrir Migração",

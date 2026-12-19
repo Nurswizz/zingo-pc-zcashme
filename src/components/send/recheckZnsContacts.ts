@@ -2,8 +2,11 @@ import { AddressBookEntryClass, ServerChainNameEnum, ToAddrClass } from "../apps
 import { isSameZnsAlias, resolveZnsAlias } from "../../utils/zns";
 import type { ZnsResolveResult } from "../../utils/zns";
 
-/** How long the lookup of one name may hold up opening the confirmation. */
-const RECHECK_TIMEOUT_MS = 8000;
+/**
+ * How long the lookup of one name may hold up opening the confirmation. Over Nym it takes
+ * 2 to 4 seconds, and about 10 more when the first exit stays silent.
+ */
+const RECHECK_TIMEOUT_MS = 15000;
 
 /** What the lookup right before a payment found for one recipient. */
 export type ZnsCheckType =

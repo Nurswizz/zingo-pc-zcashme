@@ -1,4 +1,4 @@
-import { profileTrust, resolveZcashMeProfile, ZcashMeProfile } from "./zcashMe";
+import { _clearProfilesForTests, profileTrust, resolveZcashMeProfile, ZcashMeProfile } from "./zcashMe";
 
 jest.mock("../electronBridge");
 // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -25,11 +25,22 @@ describe("profileTrust", () => {
 });
 
 describe("resolveZcashMeProfile", () => {
-  beforeEach(() => ipcRenderer.invoke.mockReset());
+  beforeEach(() => {
+    _clearProfilesForTests();
+    ipcRenderer.invoke.mockReset();
+  });
 
   it("asks main for the bare name of an alias", async () => {
     ipcRenderer.invoke.mockResolvedValue({ ok: true, profile });
     expect(await resolveZcashMeProfile("Maria.zec")).toEqual({ ok: true, profile });
     expect(ipcRenderer.invoke).toHaveBeenCalledWith("zcashme:lookup", "maria");
+  });
+
+  it("shares one request between the field and the review, but asks again after a failure", async () => {
+    ipcRenderer.invoke.mockResolvedValueOnce({ ok: false, reason: "network" }).mockResolvedValue({ ok: true, profile });
+    expect(await resolveZcashMeProfile("maria")).toEqual({ ok: false, reason: "network" });
+    const answers = await Promise.all([resolveZcashMeProfile("maria"), resolveZcashMeProfile("maria.zec")]);
+    expect(answers.map((answer) => answer.ok)).toEqual([true, true]);
+    expect(ipcRenderer.invoke).toHaveBeenCalledTimes(2);
   });
 });

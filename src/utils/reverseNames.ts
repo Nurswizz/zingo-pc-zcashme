@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useState } from "react";
+import { useContext, useEffect, useMemo, useState } from "react";
 import { ServerChainNameEnum, ValueTransferClass, ValueTransferKindEnum } from "../components/appstate";
+import { ContextApp } from "../context/ContextAppState";
 import { ipcRenderer } from "../electronBridge";
 import { useNameProfiles } from "./useNameProfiles";
 import { resolveZnsAlias } from "./zns";
@@ -62,6 +63,8 @@ export function useReverseNames(
   chain: ServerChainNameEnum | undefined,
 ): ReadonlyMap<string, string> {
   const { enabled } = useNameProfiles();
+  // Lookups fail until Nym is ready, so a change of its state asks again. Found names are cached.
+  const mixnetStatus = useContext(ContextApp).mixnetView.statusKey;
   const [names, setNames] = useState(NO_NAMES);
   // A string, so a refreshed history with the same addresses asks nothing again.
   const wanted = enabled ? [...new Set(addresses)].join(" ") : "";
@@ -77,7 +80,7 @@ export function useReverseNames(
       abort.signal,
     );
     return () => abort.abort();
-  }, [wanted, chain]);
+  }, [wanted, chain, mixnetStatus]);
 
   return names;
 }

@@ -164,6 +164,7 @@ fn main(mut cx: ModuleContext) -> NeonResult<()> {
     cx.export_function("get_total_value_to_address", get_total_value_to_address)?;
     cx.export_function("get_total_spends_to_address", get_total_spends_to_address)?;
     cx.export_function("zec_price_over_mixnet", zec_price_over_mixnet)?;
+    cx.export_function("mixnet_fetch", mixnet_fetch)?;
     cx.export_function("network_status", network_status)?;
     cx.export_function("set_mixnet", set_mixnet)?;
     cx.export_function("restart_mixnet", restart_mixnet)?;
@@ -2523,6 +2524,38 @@ fn zec_price_over_mixnet(mut cx: FunctionContext) -> JsResult<JsPromise> {
             })
         })
     })
+}
+
+/// An HTTPS request over the mixnet, refused while it is off: a POST of `json`, or a GET
+/// without one. The client lock is free during the trip, which takes seconds.
+fn mixnet_fetch_string(url: &str, json: Option<String>, timeout_ms: u64) -> Result<String, ZingolibError> {
+    let request = match json {
+        Some(json) => http::Request::post(url)
+            .header("content-type", "application/json")
+            .body(json.into()),
+        None => http::Request::get(url).body(Default::default()),
+    }
+    .map_err(|e| ZingolibError::Read(format!("request: {e}")))?;
+    let access = with_initialized_lightclient_read(|lightclient| Ok(lightclient.network_access()))?
+        .ok_or_else(|| ZingolibError::Read("the wallet is offline".to_string()))?;
+    let timeout = std::time::Duration::from_millis(timeout_ms);
+    let answer = RT
+        .block_on(async { tokio::time::timeout(timeout, access.request(request)).await })
+        .map_err(|_| ZingolibError::Read(format!("no answer within {timeout_ms} ms")))?
+        .map_err(|e| ZingolibError::Read(cause_chain(&e)))?;
+    Ok(object! {
+        "status" => answer.status.as_u16(),
+        "body" => String::from_utf8_lossy(&answer.body).into_owned(),
+    }
+    .dump())
+}
+
+fn mixnet_fetch(mut cx: FunctionContext) -> JsResult<JsPromise> {
+    let url = cx.argument::<JsString>(0)?.value(&mut cx);
+    let json = cx.argument::<JsValue>(1)?;
+    let json = json.downcast::<JsString, _>(&mut cx).ok().map(|json| json.value(&mut cx));
+    let timeout_ms = cx.argument::<JsNumber>(2)?.value(&mut cx) as u64;
+    spawn_promise(&mut cx, move || with_panic_guard(|| mixnet_fetch_string(&url, json, timeout_ms)))
 }
 
 /// The Nym setting a new wallet session starts with.

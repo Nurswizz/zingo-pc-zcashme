@@ -5,7 +5,6 @@
 // only asks when the user has turned profiles on.
 
 const LOOKUP_URL = "https://zcash.me/api/lookup/";
-const LOOKUP_TIMEOUT_MS = 5000;
 const NAME_RE = /^[a-z0-9_-]{1,62}$/i;
 
 const text = (value) => (typeof value === "string" ? value : null);
@@ -21,11 +20,11 @@ const toProfile = (json) => ({
     .map((link) => ({ label: text(link.label) ?? link.url, url: link.url })),
 });
 
-function createZcashMeLookup({ fetchImpl = fetch } = {}) {
+function createZcashMeLookup({ fetchImpl }) {
   return async (name) => {
     if (typeof name !== "string" || !NAME_RE.test(name)) return { ok: false, reason: "invalid-name" };
     try {
-      const resp = await fetchImpl(`${LOOKUP_URL}${name}`, { signal: AbortSignal.timeout(LOOKUP_TIMEOUT_MS) });
+      const resp = await fetchImpl(`${LOOKUP_URL}${name}`);
       if (resp.status === 404) return { ok: false, reason: "not-found" };
       if (!resp.ok) return { ok: false, reason: "network" };
       const json = await resp.json();

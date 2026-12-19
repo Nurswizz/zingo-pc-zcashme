@@ -608,7 +608,7 @@
     "discreet": "Gizli mod (bakiyeleri gizle)",
     "discreet-desc": "ZEC ve itibari tutarları Zingo PC yeniden başlayana kadar tüm ekranlarda gizler. Paneldeki göz düğmesiyle de.",
     "name-profiles": "Zcash.me ve ZNS adlarını göster",
-    "name-profiles-desc": "Gönder, Geçmiş, Mesajlar ve Panel ekranlarında bir adresin kime ait olduğunu gösterir. Açıkken Zcash.me ve ZNS dizinleyicisi bu cüzdanın hangi adları ve adresleri sorguladığını ve IP adresinizi görebilir: bu sorgular Nym üzerinden geçmez. Kapalıyken cüzdan bir ZNS adını yalnızca o ada gönderim yaparken veya onu kişi olarak kaydederken sorgular.",
+    "name-profiles-desc": "Gönder, Geçmiş, Mesajlar ve Panel ekranlarında bir adresin kime ait olduğunu gösterir. Açıkken Zcash.me ve ZNS dizinleyicisi bu cüzdanın hangi adları ve adresleri sorguladığını görebilir. Nym mixnet açıkken bu sorgular onun üzerinden geçer ve IP adresinizi gizler; mixnet kapalıyken ikisi de IP adresinizi görür. Bu ayar kapalıyken cüzdan bir ZNS adını yalnızca o ada gönderim yaparken veya onu kişi olarak kaydederken sorgular.",
     "migration-title": "Orchard → Ironwood Geçişi",
     "migration-desc": "Eski Orchard notlarını Ironwood'a hemen veya blok takvimli gizli planla taşıyın.",
     "migration-open": "Geçişi Aç",

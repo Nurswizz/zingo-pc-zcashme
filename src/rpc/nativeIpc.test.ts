@@ -73,6 +73,10 @@ const argumentsRead = (method: string): number | null => {
 };
 
 describe("native IPC registration", () => {
+  it("keeps the mixnet fetch, which takes any url, from the renderer", () => {
+    expect([...exposedToRenderer, ...registeredExplicitly]).not.toContain("mixnet_fetch");
+  });
+
   it("registers nothing as no-argument that reads arguments", () => {
     const dropping: string[] = registeredWithoutArguments.filter((method) => {
       const count: number | null = argumentsRead(method);

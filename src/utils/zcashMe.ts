@@ -25,8 +25,29 @@ export function profileTrust(profile: ZcashMeProfile, payingTo: string): Profile
   return profile.addressVerified ? "verified" : "unverified";
 }
 
-/** Looks up the Zcash.me profile for a name or a ZNS alias such as "maria.zec". */
+// Over Nym a lookup takes seconds, and the review shows the profile the recipient field just asked for.
+const CACHE_TTL_MS = 5 * 60 * 1000;
+const cache: Map<string, { answer: Promise<ZcashMeResult>; expiresAt: number }> = new Map();
+
+/** Looks up the Zcash.me profile for a name or a ZNS alias such as "maria.zec". Only found profiles are kept. */
 export async function resolveZcashMeProfile(nameOrAlias: string): Promise<ZcashMeResult> {
   const name = extractZnsName(nameOrAlias) ?? nameOrAlias.trim().toLowerCase();
-  return ipcRenderer.invoke("zcashme:lookup", name);
+  const cached = cache.get(name);
+  if (cached && cached.expiresAt > Date.now()) return cached.answer;
+
+  const answer: Promise<ZcashMeResult> = ipcRenderer.invoke("zcashme:lookup", name);
+  cache.set(name, { answer, expiresAt: Date.now() + CACHE_TTL_MS });
+  try {
+    const result = await answer;
+    if (!result?.ok) cache.delete(name);
+    return result;
+  } catch (error) {
+    cache.delete(name);
+    throw error;
+  }
+}
+
+/** Test-only: drop all cached entries. */
+export function _clearProfilesForTests(): void {
+  cache.clear();
 }

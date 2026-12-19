@@ -1,6 +1,8 @@
+import { createElement, type PropsWithChildren } from "react";
 import { renderHook, waitFor } from "@testing-library/react";
 import { _clearReverseNamesForTests, resolveNames, useReverseNames } from "./reverseNames";
 import { ServerChainNameEnum } from "../components/appstate";
+import { ContextApp, defaultAppState } from "../context/ContextAppState";
 
 jest.mock("../electronBridge");
 let mockEnabled = true;
@@ -111,7 +113,13 @@ describe("resolveNames", () => {
 });
 
 describe("useReverseNames", () => {
-  const mount = () => renderHook(({ chain }) => useReverseNames(["u1maria"], chain), { initialProps: { chain: main } });
+  let mixnetStatus = "mixnet.status.bootstrapping";
+  const wrapper = ({ children }: PropsWithChildren) => {
+    const app = { ...defaultAppState, mixnetView: { ...defaultAppState.mixnetView, statusKey: mixnetStatus } };
+    return createElement(ContextApp.Provider, { value: app }, children);
+  };
+  const mount = () =>
+    renderHook(({ chain }) => useReverseNames(["u1maria"], chain), { initialProps: { chain: main }, wrapper });
 
   it("asks nothing while the setting is off", () => {
     mockEnabled = false;
@@ -119,6 +127,16 @@ describe("useReverseNames", () => {
     const { result } = mount();
     expect(result.current.size).toBe(0);
     expect(ipcRenderer.invoke).not.toHaveBeenCalled();
+  });
+
+  it("asks again once the mixnet is ready", async () => {
+    ipcRenderer.invoke.mockResolvedValue({ ok: false, reason: "network" });
+    const { result, rerender } = mount();
+    await waitFor(() => expect(asked("zns:reverse")).toHaveLength(1));
+    registry({ maria: "u1maria" });
+    mixnetStatus = "mixnet.status.ready";
+    rerender({ chain: main });
+    await waitFor(() => expect(result.current.get("u1maria")).toBe("maria.zec"));
   });
 
   it("names the addresses while it is on, and forgets them when it is turned off", async () => {

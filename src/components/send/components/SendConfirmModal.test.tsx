@@ -14,6 +14,7 @@ import {
   ValueTransferStatusEnum,
 } from "../../appstate";
 import { _clearReverseNamesForTests } from "../../../utils/reverseNames";
+import { _clearProfilesForTests } from "../../../utils/zcashMe";
 import { UNKNOWN_MIXNET_VIEW } from "../../../rpc/components/mixnetPresenter";
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const buttonStyles = require("../../ui/Button.module.css");
@@ -543,6 +544,7 @@ describe("SendConfirmModal review", () => {
     describe("with a Zcash.me profile", () => {
       const profile = { username: "pepe", displayName: "Pepe Doe", address: to, addressVerified: true, links: [] };
       beforeEach(() => {
+        _clearProfilesForTests();
         (ipcRenderer.invoke as jest.Mock).mockReset().mockResolvedValue({ ok: true, profile });
       });
       afterEach(() => {

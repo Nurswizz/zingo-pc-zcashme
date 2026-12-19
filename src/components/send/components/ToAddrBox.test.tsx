@@ -4,6 +4,7 @@ import { render } from "../../../test-utils";
 import ToAddrBox from "./ToAddrBox";
 import { ToAddrClass, ServerChainNameEnum, AddressBookEntryClass, AddressKindEnum } from "../../appstate";
 import { _clearReverseNamesForTests } from "../../../utils/reverseNames";
+import { _clearProfilesForTests } from "../../../utils/zcashMe";
 
 jest.mock("../../../electronBridge");
 
@@ -40,6 +41,7 @@ jest.mock("react-router-dom", () => {
 const { ipcRenderer, native, shell } = require("../../../electronBridge");
 
 beforeEach(() => {
+  _clearProfilesForTests();
   mockResolveImpl = async () => ({ ok: false, reason: "not-found" });
   mockProfilesOn = false;
   (ipcRenderer.invoke as jest.Mock).mockReset();

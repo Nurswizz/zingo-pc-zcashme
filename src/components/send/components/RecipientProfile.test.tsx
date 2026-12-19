@@ -3,7 +3,7 @@ import { act, renderHook, screen, waitFor } from "@testing-library/react";
 import { render } from "../../../test-utils";
 import { ServerChainNameEnum } from "../../appstate";
 import { useNameProfiles } from "../../../utils/useNameProfiles";
-import type { ZcashMeProfile, ZcashMeResult } from "../../../utils/zcashMe";
+import { _clearProfilesForTests, type ZcashMeProfile, type ZcashMeResult } from "../../../utils/zcashMe";
 import RecipientProfile from "./RecipientProfile";
 
 jest.mock("../../../electronBridge");
@@ -32,6 +32,7 @@ const switchProfiles = (enabled: boolean) => {
 const settle = () => act(() => new Promise<void>((done) => setTimeout(done, 20)));
 
 beforeEach(() => {
+  _clearProfilesForTests();
   lookup = async () => ({ ok: true, profile: maria });
   (ipcRenderer.invoke as jest.Mock).mockReset().mockImplementation(async (channel: string, arg: string) => {
     if (channel === "zcashme:lookup") return lookup(arg);
