@@ -56,6 +56,7 @@
     "profile-mismatch": "Otra dirección",
     "profile-unverified-note": "El dueño de este perfil no ha demostrado que esta dirección sea suya.",
     "profile-mismatch-note": "El perfil de Zcash.me con este nombre tiene otra dirección. ZNS y Zcash.me son registros distintos, así que pueden no coincidir. Comprueba la dirección con el destinatario antes de enviar.",
+    "profile-mismatch-checked": "Comprobé esta dirección con el destinatario",
     "paid-never": "Sin pagos anteriores a esta dirección",
     "paid-once": "Un pago anterior, {last}",
     "paid-many": "{n} pagos anteriores, el último {last}",

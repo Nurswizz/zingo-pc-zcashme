@@ -56,6 +56,7 @@
     "profile-mismatch": "Farklı adres",
     "profile-unverified-note": "Bu profilin sahibi bu adresin kendisine ait olduğunu kanıtlamadı.",
     "profile-mismatch-note": "Bu ada sahip Zcash.me profilinde farklı bir adres var. ZNS ve Zcash.me ayrı kayıtlardır, bu yüzden adresler farklı olabilir. Göndermeden önce adresi alıcıyla kontrol et.",
+    "profile-mismatch-checked": "Bu adresi alıcıyla doğruladım",
     "paid-never": "Bu adrese daha önce ödeme yapılmadı",
     "paid-once": "Daha önce bir ödeme, {last}",
     "paid-many": "Daha önce {n} ödeme, sonuncusu {last}",

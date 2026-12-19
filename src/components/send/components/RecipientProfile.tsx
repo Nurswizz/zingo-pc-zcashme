@@ -36,6 +36,19 @@ export function useZcashMeProfile(name: string): ZcashMeProfile | null {
   return enabled && found?.name === name ? found.profile : null;
 }
 
+/** The profile of the name a recipient was reached by, and what it says about the address being paid. */
+export function useRecipientTrust(
+  name: string,
+  address: string,
+): { profile: ZcashMeProfile; trust: ProfileTrust } | null {
+  const { currentWallet } = useContext(ContextApp);
+  // Zcash.me holds mainnet addresses only: elsewhere every profile would read as a mismatch.
+  const onMainnet =
+    (currentWallet?.chain_name ?? ServerChainNameEnum.mainChainName) === ServerChainNameEnum.mainChainName;
+  const profile = useZcashMeProfile(onMainnet ? name : "");
+  return profile && { profile, trust: profileTrust(profile, address) };
+}
+
 type RecipientProfileProps = {
   /** The ZNS name the recipient was reached by. */
   name: string;
@@ -47,14 +60,10 @@ type RecipientProfileProps = {
 /** Who a ZNS name is on Zcash.me, and whether that profile vouches for the address being paid. */
 const RecipientProfile: React.FC<RecipientProfileProps> = ({ name, address, className }) => {
   const { t } = useI18n();
-  const { currentWallet } = useContext(ContextApp);
-  // Zcash.me holds mainnet addresses only: elsewhere every profile would read as a mismatch.
-  const onMainnet =
-    (currentWallet?.chain_name ?? ServerChainNameEnum.mainChainName) === ServerChainNameEnum.mainChainName;
-  const profile = useZcashMeProfile(onMainnet ? name : "");
-  if (!profile) return null;
+  const found = useRecipientTrust(name, address);
+  if (!found) return null;
 
-  const trust = profileTrust(profile, address);
+  const { profile, trust } = found;
   const { tone, icon } = TRUST_LOOK[trust];
   return (
     <Inset className={[styles.profile, className ?? ""].filter(Boolean).join(" ")}>

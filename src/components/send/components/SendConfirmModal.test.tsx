@@ -566,6 +566,29 @@ describe("SendConfirmModal review", () => {
         await waitFor(() => expect(screen.getAllByText("Pepe Doe")).toHaveLength(2));
         expect(screen.getAllByText("Verified on Zcash.me")).toHaveLength(1);
         expect(screen.getAllByText("Different address")).toHaveLength(1);
+      });
+
+      it("Tests that a profile with a different address holds the send until the user says it was checked", async () => {
+        mockProfilesOn = true;
+        const props = makeProps({ toaddr: { to: "u1somewhereelse", znsAlias: "pepe.zec" } });
+        const { rerender } = render(<SendConfirmModal {...props} />);
+        const confirm = () => screen.getByRole("button", { name: /Confirm & send/ });
+        const checked = await screen.findByRole("checkbox", { name: /checked this address/i });
+        expect(confirm()).toBeDisabled();
+        fireEvent.click(checked);
+        expect(confirm()).toBeEnabled();
+
+        rerender(<SendConfirmModal {...props} modalIsOpen={false} />);
+        rerender(<SendConfirmModal {...props} modalIsOpen />);
+        expect(await screen.findByRole("checkbox", { name: /checked this address/i })).not.toBeChecked();
+        expect(confirm()).toBeDisabled();
+      });
+
+      it("Tests that a profile with the same address asks for nothing more", async () => {
+        mockProfilesOn = true;
+        render(<SendConfirmModal {...makeProps({ toaddr: { to, znsAlias: "pepe.zec" } })} />);
+        expect(await screen.findByText("Verified on Zcash.me")).toBeInTheDocument();
+        expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
         expect(screen.getByRole("button", { name: /Confirm & send/ })).toBeEnabled();
       });
 

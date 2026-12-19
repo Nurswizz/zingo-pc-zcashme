@@ -16,7 +16,7 @@ import { useCopy } from "../../common/useCopy";
 import { isSameZnsAlias } from "../../../utils/zns";
 import routes from "../../../constants/routes.json";
 import getSendManyJSON from "./getSendManyJSON";
-import RecipientProfile from "./RecipientProfile";
+import RecipientProfile, { useRecipientTrust } from "./RecipientProfile";
 import RecipientCheck from "./RecipientCheck";
 import { useFoundName } from "../useFoundName";
 import SendManyJsonType from "./SendManyJSONType";
@@ -28,6 +28,7 @@ import { CheckIcon, CopyIcon, MailIcon, SquareArrowOutUpRightIcon, TriangleAlert
 import Icon from "../../ui/Icon";
 import IconButton from "../../ui/IconButton";
 import Button from "../../ui/Button";
+import { Checkbox } from "../../ui/Choice";
 import Avatar from "../../ui/Avatar";
 import { Badge, StatusPill, type Tone } from "../../ui/Badge";
 import { DetailList, DetailRow } from "../../ui/DetailList";
@@ -139,6 +140,13 @@ const SendConfirmModal: React.FC<SendConfirmModalProps> = ({
   /** The last step the send was seen at, which tells where it expired. */
   const [reached, setReached] = useState<SendStep>("nym");
   const [authorizing, setAuthorizing] = useState<boolean>(false);
+  /** Recipients whose Zcash.me profile holds another address, and whether the user says they checked. */
+  const [mismatched, setMismatched] = useState<number[]>([]);
+  const [addressChecked, setAddressChecked] = useState<boolean>(false);
+  const onMismatch = useCallback((id: number, differs: boolean) => {
+    setMismatched((ids) => [...ids.filter((other) => other !== id), ...(differs ? [id] : [])]);
+    if (differs) setAddressChecked(false);
+  }, []);
 
   // Every opening starts at the review.
   useEffect(() => {
@@ -146,6 +154,7 @@ const SendConfirmModal: React.FC<SendConfirmModalProps> = ({
       setPhase({ kind: "review" });
       setCreating(true);
       setReached("nym");
+      setAddressChecked(false);
     }
   }, [modalIsOpen]);
 
@@ -475,6 +484,7 @@ const SendConfirmModal: React.FC<SendConfirmModalProps> = ({
               currency={currency}
               fiat={fiatOf(toaddr.amount)}
               znsCheck={znsChecks[toaddr.id]}
+              onMismatch={onMismatch}
             />
           ))}
         </div>
@@ -506,6 +516,13 @@ const SendConfirmModal: React.FC<SendConfirmModalProps> = ({
         </DetailList>
 
         {anyRechecked && <div className={styles.infoNote}>{t("sendscreen.zns-rechecked")}</div>}
+        {mismatched.length > 0 && (
+          <Checkbox
+            label={t("send.profile-mismatch-checked")}
+            checked={addressChecked}
+            onChange={(event) => setAddressChecked(event.target.checked)}
+          />
+        )}
       </>
     );
     footer = (
@@ -513,7 +530,11 @@ const SendConfirmModal: React.FC<SendConfirmModalProps> = ({
         <Button variant="quiet" onClick={closeModal}>
           {t("cancel")}
         </Button>
-        <Button variant={nymOn ? "nym" : "primary"} onClick={confirmSend} disabled={authorizing}>
+        <Button
+          variant={nymOn ? "nym" : "primary"}
+          onClick={confirmSend}
+          disabled={authorizing || (mismatched.length > 0 && !addressChecked)}
+        >
           {anyChanged ? t("send.confirm-nym-new") : t("sendscreen.confirm-send")}
         </Button>
       </>
@@ -668,6 +689,8 @@ type RecipientSummaryProps = {
   fiat: string;
   /** What looking the recipient's ZNS name up again found, if it was one. */
   znsCheck?: ZnsCheckType;
+  /** Told whether the recipient's Zcash.me profile holds another address. */
+  onMismatch: (id: number, differs: boolean) => void;
 };
 
 const RecipientSummary: React.FC<RecipientSummaryProps> = ({
@@ -678,6 +701,7 @@ const RecipientSummary: React.FC<RecipientSummaryProps> = ({
   currency,
   fiat,
   znsCheck,
+  onMismatch,
 }) => {
   const { t } = useI18n();
   // One press reveals the whole address and copies it, the gesture the
@@ -692,6 +716,11 @@ const RecipientSummary: React.FC<RecipientSummaryProps> = ({
   const foundName: string = useFoundName(toaddr.znsAlias ? "" : toaddr.to, chain);
   const profileName: string = toaddr.znsAlias || znsContactFor(toaddr, addressBook, chain)?.znsAlias || foundName;
   const shownName: string | undefined = name || foundName || undefined;
+  const differs: boolean = useRecipientTrust(profileName, toaddr.to)?.trust === "mismatch";
+  useEffect(() => {
+    onMismatch(toaddr.id, differs);
+    return () => onMismatch(toaddr.id, false);
+  }, [onMismatch, toaddr.id, differs]);
 
   return (
     <div>
