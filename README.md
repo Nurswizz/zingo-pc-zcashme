@@ -36,7 +36,7 @@ Category: Identity, Access & Communication. Challenge: Integrating Zcash Names i
 
 **Tools:** Zingo PC and ZingoLib, `zcashname-sdk` (forward and reverse lookup), the public Zcash.me lookup API, the wallet's own Nym client for the lookups.
 
-**What stays private?** Amounts, memos and balances are never sent to these services. With the switch off, the wallet asks only about a name you type yourself, to pay it or to register it.
+**What stays private?** Amounts, memos and balances are never sent to these services. With the switch off, the wallet asks only about a name you type yourself, or one in a petition that you press a button to check.
 
 **Who can access what?** With the switch on, Zcash.me sees which name you look up, and the ZNS indexer sees which addresses you paste, have paid, or were given to reply to, unless they are saved as contacts. While the Nym mixnet is on, which is the default, these requests go through it, so the servers see a Nym exit instead of your IP address. If Nym is not ready, the lookup fails instead of going out directly. If you turn the mixnet off, the requests go directly and both servers see your IP address.
 

@@ -14,6 +14,9 @@ import { askMemo, signMemo } from "../../utils/petitions";
 import { _clearZnsCacheForTests } from "../../utils/zns";
 
 jest.mock("../../electronBridge");
+
+let mockNamesOn = true;
+jest.mock("../../utils/useNameProfiles", () => ({ useNameProfiles: () => ({ enabled: mockNamesOn }) }));
 const mockNavigate = jest.fn();
 jest.mock("react-router-dom", () => ({
   ...jest.requireActual("react-router-dom"),
@@ -48,6 +51,7 @@ const type = (label: RegExp, value: string) =>
 
 beforeEach(() => {
   jest.clearAllMocks();
+  mockNamesOn = true;
   _clearZnsCacheForTests();
   registry = { alice: "u1alice", bob: "u1bob" };
   (ipcRenderer.invoke as jest.Mock).mockImplementation(async (_channel: string, name: string) =>
@@ -106,6 +110,33 @@ describe("Petitions", () => {
       memoString: "ZNS:petition:sign:alice:0000000a",
     });
     expect(mockNavigate).toHaveBeenCalledWith("/send");
+  });
+
+  it("Tests that with names off a name someone else sent is not looked up until the user asks", async () => {
+    mockNamesOn = false;
+    registry.alice = MINE;
+    open([vt(received, askMemo({ name: "alice", code: "0000000a", replyTo: "u1organiser", text: "More bike lanes" }))]);
+    expect(screen.getByText("More bike lanes")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Sign as/ })).not.toBeInTheDocument();
+    expect(ipcRenderer.invoke).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: "Check alice.zec" }));
+    expect(await screen.findByRole("button", { name: "Sign as alice.zec" })).toBeInTheDocument();
+    expect(ipcRenderer.invoke).toHaveBeenCalledTimes(1);
+  });
+
+  it("Tests that with names off signatures are not counted until the user has their names checked", async () => {
+    mockNamesOn = false;
+    open([
+      vt(sent, askMemo({ name: "alice", code: "0000000a", replyTo: MINE, text: "More bike lanes" }), "u1alice"),
+      vt(received, signMemo("alice", "0000000a")),
+    ]);
+    expect(screen.getByText("Signed, name not checked")).toBeInTheDocument();
+    expect(screen.getByText("0 signed of 1 asked")).toBeInTheDocument();
+    expect(ipcRenderer.invoke).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: "Check the names" }));
+    expect(await screen.findByText("1 signed of 1 asked")).toBeInTheDocument();
   });
 
   it("Tests that a name that does not point to this wallet cannot sign", async () => {

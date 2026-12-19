@@ -8,6 +8,7 @@ import { ContextApp } from "../../context/ContextAppState";
 import { useI18n } from "../../i18n/i18n";
 import { AskedName, Invite, invitesIn, petitionsIn, signMemo } from "../../utils/petitions";
 import { ZcashURITarget } from "../../utils/uris";
+import { useNameProfiles } from "../../utils/useNameProfiles";
 import AlertBanner from "../ui/AlertBanner";
 import { Badge, StatusPill, type Tone } from "../ui/Badge";
 import Button from "../ui/Button";
@@ -18,12 +19,13 @@ import Screen from "../ui/Screen";
 import PetitionForm from "./PetitionForm";
 import { useNameAddresses } from "./useNameAddresses";
 
-type Standing = "signed" | "moved" | "checking" | "waiting";
+type Standing = "signed" | "moved" | "checking" | "unchecked" | "waiting";
 
 const STANDING_TONE: Record<Standing, Tone> = {
   signed: "accent",
   moved: "warning",
   checking: "muted",
+  unchecked: "muted",
   waiting: "muted",
 };
 
@@ -40,8 +42,13 @@ const Petitions: React.FC = () => {
 
   const petitions = useMemo(() => petitionsIn(valueTransfers), [valueTransfers]);
   const invites = useMemo(() => invitesIn(valueTransfers), [valueTransfers]);
+  const { enabled } = useNameProfiles();
+  /** With names off, the ones the user pressed a button to check: others chose these names, not the user. */
+  const [allowed, setAllowed] = useState<ReadonlySet<string>>(new Set());
+  const allow = (names: string[]) => setAllowed((previous) => new Set([...previous, ...names]));
+  const mayAsk = (name: string): boolean => enabled || allowed.has(name);
   const addressOf = useNameAddresses(
-    [...petitions.flatMap((p) => p.names.filter((n) => n.signed)), ...invites].map(({ name }) => name),
+    [...petitions.flatMap((p) => p.names.filter((n) => n.signed)), ...invites].map(({ name }) => name).filter(mayAsk),
     currentWallet?.chain_name,
   );
   const own = useMemo(() => new Set(addressesUnified.map((a) => a.encoded_address)), [addressesUnified]);
@@ -51,6 +58,7 @@ const Petitions: React.FC = () => {
   /** A signature counts while the name points to the address the code went to. */
   const standingOf = ({ name, address, signed }: AskedName): Standing => {
     if (!signed) return "waiting";
+    if (!mayAsk(name)) return "unchecked";
     const now = addressOf.get(name);
     return now === undefined ? "checking" : now === address ? "signed" : "moved";
   };
@@ -62,8 +70,15 @@ const Petitions: React.FC = () => {
 
   const signAction = (invite: Invite): React.ReactNode => {
     if (invite.signed) return <StatusPill tone="accent">{t("petitions.signed")}</StatusPill>;
-    const address = addressOf.get(invite.name);
     const alias = `${invite.name}.zec`;
+    if (!mayAsk(invite.name)) {
+      return (
+        <Button variant="secondary" size="small" onClick={() => allow([invite.name])}>
+          {t("petitions.check", { name: alias })}
+        </Button>
+      );
+    }
+    const address = addressOf.get(invite.name);
     if (address === undefined) return <span className={styles.muted}>{t("receive.claim-looking")}</span>;
     if (!address || !own.has(address)) {
       return <span className={styles.muted}>{t("petitions.not-yours", { name: alias })}</span>;
@@ -129,6 +144,13 @@ const Petitions: React.FC = () => {
               );
             })}
           </DetailList>
+          {names.some((name) => standingOf(name) === "unchecked") && (
+            <div className={styles.foot}>
+              <Button variant="secondary" size="small" onClick={() => allow(names.map(({ name }) => name))}>
+                {t("petitions.check-all")}
+              </Button>
+            </div>
+          )}
           {canAsk && formFor === null && (
             <div className={styles.foot}>
               <Button variant="secondary" size="small" onClick={() => setFormFor(text)}>
