@@ -16,7 +16,7 @@ const [userData, official] = {
 }[process.platform];
 if (existsSync(official)) throw new Error(`There is a Zingo wallet folder here already: ${official}`);
 
-const child = spawn(app, [...args, "--remote-debugging-port=9290"], { stdio: "ignore" });
+const child = spawn(app, [...args, "--remote-debugging-port=9290"], { stdio: ["ignore", "inherit", "inherit"] });
 child.on("error", (error) => {
   throw error;
 });
@@ -73,6 +73,12 @@ try {
   const own = join(userData, "Zingo PC Names", "data", ".zcash");
   if (!existsSync(own) || existsSync(official)) throw new Error("The wallet is not in the demo's own folder");
   console.log(`wallet in its own folder: ${own}`);
+} catch (error) {
+  if (page) {
+    console.log((await page.locator("body").innerText()).slice(0, 1500));
+    await page.screenshot({ path: screenshot });
+  }
+  throw error;
 } finally {
   child.kill();
 }
