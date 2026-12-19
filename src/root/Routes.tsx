@@ -1039,7 +1039,10 @@ const AppRoutes: React.FC = () => {
                       />
                     }
                   />
-                  <Route path={routes.RECEIVE} element={<Receive tagOwnAddress={tagOwnAddress} />} />
+                  <Route
+                    path={routes.RECEIVE}
+                    element={<Receive tagOwnAddress={tagOwnAddress} renameWallet={renameWallet} />}
+                  />
                   <Route
                     path={routes.ADDRESSBOOK}
                     element={

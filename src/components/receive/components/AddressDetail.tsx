@@ -1,12 +1,13 @@
 import React, { useContext, useRef, useState } from "react";
 import { QRCodeCanvas } from "qrcode.react";
-import { ArrowLeftRightIcon, CheckIcon, CopyIcon, SquareArrowOutUpRightIcon, TagIcon } from "lucide-react";
+import { ArrowLeftRightIcon, CheckIcon, AtSignIcon, CopyIcon, SquareArrowOutUpRightIcon, TagIcon } from "lucide-react";
 
 import styles from "../Receive.module.css";
 import Utils from "../../../utils/utils";
 import { ContextApp } from "../../../context/ContextAppState";
 import { ServerChainNameEnum } from "../../appstate";
 import { useI18n } from "../../../i18n/i18n";
+import { useReverseNames } from "../../../utils/reverseNames";
 import { useCopy } from "../../common/useCopy";
 import { composeQrWithTitle, downloadQrCanvas, qrFileName } from "../../common/downloadQr";
 import { Card } from "../../ui/Card";
@@ -14,6 +15,7 @@ import { Badge } from "../../ui/Badge";
 import Button from "../../ui/Button";
 import TextField from "../../ui/TextField";
 import { showSnackbar } from "../../ui/Snackbar";
+import ClaimNameModal from "./ClaimNameModal";
 import PaymentRequestModal from "./PaymentRequestModal";
 
 export type AddressKind = "unified" | "transparent" | "swaps";
@@ -46,6 +48,8 @@ type AddressDetailProps = {
   swap?: { onView?: () => void; note?: string };
   /** This wallet's own tag for the address, and how to change it; an empty label removes it. */
   tag?: { label: string; onSave: (label: string) => void };
+  /** Renames the open wallet. */
+  nameWallet?: (alias: string) => Promise<void>;
 };
 
 /** The open address in Receive: its QR, the address to copy, and what can be done with it. */
@@ -58,10 +62,12 @@ const AddressDetail: React.FC<AddressDetailProps> = ({
   currencyName,
   swap,
   tag,
+  nameWallet,
 }) => {
   const { t } = useI18n();
   const {
     currentWallet,
+    readOnly,
     blockExplorerMainnetAddress,
     blockExplorerTestnetAddress,
     blockExplorerMainnetAddressCustom,
@@ -69,6 +75,7 @@ const AddressDetail: React.FC<AddressDetailProps> = ({
   } = useContext(ContextApp);
   const { copied, copy } = useCopy(1500);
   const [paymentRequestOpen, setPaymentRequestOpen] = useState<boolean>(false);
+  const [claimOpen, setClaimOpen] = useState<boolean>(false);
   const [tagDraft, setTagDraft] = useState<string | null>(null);
   // This address's own canvas: looked up in the document, the first canvas on
   // the screen was saved whichever address was open.
@@ -77,6 +84,7 @@ const AddressDetail: React.FC<AddressDetailProps> = ({
   const transparent = kind === "transparent";
   const mainnet = currentWallet?.chain_name === ServerChainNameEnum.mainChainName;
   const regtest = currentWallet?.chain_name === ServerChainNameEnum.regtestChainName;
+  const zcashName = useReverseNames(kind === "unified" ? [address] : [], currentWallet?.chain_name).get(address);
 
   return (
     <Card className={styles.detail} aria-label={name}>
@@ -84,6 +92,19 @@ const AddressDetail: React.FC<AddressDetailProps> = ({
         <div className={styles.detailHeading}>
           <div className={styles.detailNameRow}>
             <div className={styles.detailName}>{name}</div>
+            {!!zcashName && <Badge tone="zns">ZNS · {zcashName}</Badge>}
+            {!!zcashName && !!nameWallet && currentWallet?.alias !== zcashName && (
+              <Button
+                variant="secondary"
+                size="small"
+                onClick={async () => {
+                  await nameWallet(zcashName);
+                  showSnackbar(t("receive.claim-wallet-named", { name: zcashName }));
+                }}
+              >
+                {t("receive.claim-name-wallet")}
+              </Button>
+            )}
             {!!tag && tagDraft === null && (
               <Button variant="secondary" size="small" icon={TagIcon} onClick={() => setTagDraft(tag.label)}>
                 {tag.label ? t("receive.edit-tag") : t("receive.add-tag")}
@@ -195,6 +216,11 @@ const AddressDetail: React.FC<AddressDetailProps> = ({
                 {t("receive.request-payment")}
               </Button>
             )}
+            {kind === "unified" && !readOnly && !!currentWallet && !regtest && (
+              <Button variant="secondary" icon={AtSignIcon} onClick={() => setClaimOpen(true)}>
+                {t("receive.claim-title")}
+              </Button>
+            )}
             {!!swap?.onView && (
               <Button variant="secondary" icon={ArrowLeftRightIcon} onClick={swap.onView}>
                 {t("receive.view-swap")}
@@ -220,6 +246,9 @@ const AddressDetail: React.FC<AddressDetailProps> = ({
         </div>
       </div>
 
+      {claimOpen && (
+        <ClaimNameModal address={address} currencyName={currencyName} closeModal={() => setClaimOpen(false)} />
+      )}
       {paymentRequestOpen && (
         <PaymentRequestModal
           address={address}

@@ -5,6 +5,7 @@ import { AddressBookEntryClass, TransparentAddressClass, UnifiedAddressClass, Se
 import { AddressScopeEnum } from "../appstate/enums/AddressScopeEnum";
 
 jest.mock("../../electronBridge");
+jest.mock("../../utils/useNameProfiles", () => ({ useNameProfiles: () => ({ enabled: false }) }));
 jest.mock("../../rpc/rpc", () => ({ __esModule: true, default: {} }));
 
 const mockSwapAddresses = new Map<string, unknown>();

@@ -50,3 +50,14 @@ test("asks nothing for a bad name, address or chain", async () => {
   expect(await zns.reverse("u1maria", "regtest")).toEqual({ ok: false, reason: "unsupported-chain" });
   expect(fetchImpl).not.toHaveBeenCalled();
 });
+
+test("reads the treasury a name is paid for at", async () => {
+  const fetchImpl = respond({ result: { synced_height: 1, treasury_address: "utest1treasury" } });
+  expect(await createZnsLookup({ fetchImpl }).treasury("test")).toEqual({ ok: true, address: "utest1treasury" });
+  expect(sent(fetchImpl)).toMatchObject({ url: "https://light.zcash.me/zns-testnet", method: "status" });
+  expect(await createZnsLookup({ fetchImpl }).treasury("regtest")).toEqual({ ok: false, reason: "unsupported-chain" });
+  expect(await createZnsLookup({ fetchImpl: respond({ result: {} }) }).treasury("test")).toEqual({
+    ok: false,
+    reason: "network",
+  });
+});

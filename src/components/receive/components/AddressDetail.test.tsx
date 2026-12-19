@@ -1,10 +1,14 @@
 import React from "react";
-import { fireEvent, screen } from "@testing-library/react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { render } from "../../../test-utils";
 import AddressDetail from "./AddressDetail";
 import { ServerChainNameEnum } from "../../appstate";
 
 jest.mock("../../../electronBridge");
+
+const mockNames = new Map<string, string>();
+jest.mock("../../../utils/useNameProfiles", () => ({ useNameProfiles: () => ({ enabled: false }) }));
+jest.mock("../../../utils/reverseNames", () => ({ useReverseNames: () => mockNames }));
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const { clipboard } = require("../../../electronBridge");
@@ -29,6 +33,7 @@ const renderDetail = (
 ) => render(<AddressDetail {...baseProps} {...props} />, opts);
 
 beforeEach(() => {
+  mockNames.clear();
   (clipboard.writeText as jest.Mock).mockReset();
 });
 
@@ -155,5 +160,45 @@ describe("AddressDetail — the wallet's own tag", () => {
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
     expect(onSave).not.toHaveBeenCalled();
     expect(screen.getByRole("button", { name: "Edit tag" })).toBeInTheDocument();
+  });
+});
+
+describe("AddressDetail — a Zcash Name", () => {
+  const claim = () => screen.queryByRole("button", { name: "Get a Zcash Name" });
+
+  it("Tests that a name can be claimed for a unified address, where there is a mint", () => {
+    const { unmount } = renderDetail({}, { contextOverrides: { currentWallet: testnetWallet } });
+    fireEvent.click(claim()!);
+    expect(screen.getByRole("dialog", { name: "Get a Zcash Name" })).toBeInTheDocument();
+    unmount();
+
+    renderDetail({}, { contextOverrides: { currentWallet: regtestWallet } });
+    expect(claim()).not.toBeInTheDocument();
+  });
+
+  it("Tests that it is not offered for a transparent address, or in a view-only wallet", () => {
+    const { unmount } = renderDetail({ kind: "transparent" }, { contextOverrides: { currentWallet: mainnetWallet } });
+    expect(claim()).not.toBeInTheDocument();
+    unmount();
+    renderDetail({}, { contextOverrides: { currentWallet: mainnetWallet, readOnly: true } });
+    expect(claim()).not.toBeInTheDocument();
+  });
+
+  it("Tests that the address's own name shows, and can name the wallet", async () => {
+    mockNames.set(UA, "alice.zec");
+    const nameWallet = jest.fn().mockResolvedValue(undefined);
+    renderDetail({ nameWallet }, { contextOverrides: { currentWallet: { ...mainnetWallet, alias: "Main" } } });
+    expect(screen.getByText("ZNS · alice.zec")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Use as wallet name" }));
+    await waitFor(() => expect(nameWallet).toHaveBeenCalledWith("alice.zec"));
+  });
+
+  it("Tests that a wallet already named so is not asked again", () => {
+    mockNames.set(UA, "alice.zec");
+    renderDetail(
+      { nameWallet: jest.fn() },
+      { contextOverrides: { currentWallet: { ...mainnetWallet, alias: "alice.zec" } } },
+    );
+    expect(screen.queryByRole("button", { name: "Use as wallet name" })).not.toBeInTheDocument();
   });
 });

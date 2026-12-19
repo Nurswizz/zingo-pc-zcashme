@@ -52,9 +52,11 @@ const TAB_KEY: Record<AddressKind, string> = {
 type ReceiveProps = {
   /** Writes the open wallet's own tag for an address; an empty label removes it. */
   tagOwnAddress?: (address: string, label: string) => void;
+  /** Gives one of the wallets another name. */
+  renameWallet?: (id: number, alias: string) => Promise<void>;
 };
 
-const Receive: React.FC<ReceiveProps> = ({ tagOwnAddress }) => {
+const Receive: React.FC<ReceiveProps> = ({ tagOwnAddress, renameWallet }) => {
   const { t } = useI18n();
   const context = useContext(ContextApp);
   const {
@@ -248,6 +250,7 @@ const Receive: React.FC<ReceiveProps> = ({ tagOwnAddress }) => {
             receivers={open.receivers}
             currencyName={info.currencyName}
             swap={open.record ? swapNote(open.record) : undefined}
+            nameWallet={renameWallet && currentWallet ? (alias) => renameWallet(currentWallet.id, alias) : undefined}
             tag={
               tab !== "swaps" && tagOwnAddress
                 ? {

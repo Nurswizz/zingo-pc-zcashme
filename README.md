@@ -25,6 +25,7 @@ Category: Identity, Access & Communication. Challenge: Integrating Zcash Names i
 - **Pasted an address instead?** The wallet finds the Zcash Name that points to it and shows the same card.
 - **Lookalike addresses:** if an address starts and ends like one of your contacts, or like one you paid before, but differs in the middle, the wallet warns you and shows the address you know in full. It also says how many times you have paid this address. Both checks use only data on your computer, so they work with the switch off.
 - **In history:** payments show the recipient's Zcash Name instead of the address, and search finds payments by name. Messages and the dashboard show names too. This was requested in [zingo-mobile issue 2042](https://github.com/zingolabs/zingo-mobile/issues/2042).
+- **Your own name:** in Receive, pick a free Zcash Name for your address and see its price. The wallet fills in the Send screen with the amount and the memo that Zcash Names expects, and you review and confirm the payment as usual. Once the name is registered, Receive shows it next to the address and can use it as the wallet's name.
 - **Through Nym:** while the wallet's Nym mixnet is on, every name lookup goes through it, so Zcash.me and the ZNS indexer do not see your IP address.
 - **Opt-in:** it is off by default. Turn on "Show names from Zcash.me and ZNS" in Settings, App Security.
 
@@ -34,9 +35,11 @@ Category: Identity, Access & Communication. Challenge: Integrating Zcash Names i
 
 **Tools:** Zingo PC and ZingoLib, `zcashname-sdk` (forward and reverse lookup), the public Zcash.me lookup API, the wallet's own Nym client for the lookups.
 
-**What stays private?** Amounts, memos and balances are never sent to these services. With the switch off, this feature makes no requests.
+**What stays private?** Amounts, memos and balances are never sent to these services. With the switch off, the wallet asks only about a name you type yourself, to pay it or to register it.
 
 **Who can access what?** With the switch on, Zcash.me sees which name you look up, and the ZNS indexer sees which addresses you paste or have paid, unless they are saved as contacts. While the Nym mixnet is on, which is the default, these requests go through it, so the servers see a Nym exit instead of your IP address. If Nym is not ready, the lookup fails instead of going out directly. If you turn the mixnet off, the requests go directly and both servers see your IP address.
+
+**Registering a name is public:** the name and the address it points to can be seen by anyone. The payment itself is shielded. The address that is paid is built into the wallet, so a lookup server cannot redirect the money. If the registry ever publishes another one, the wallet refuses to pay.
 
 **Trust rules**
 
@@ -94,7 +97,7 @@ By hand, without any funds:
 
 Names in history need a wallet that has paid an address with a Zcash Name.
 
-**Checked by hand** on December 19, 2026, in a mainnet wallet built from this source: the card for a verified and for an unverified profile, the name found for a pasted address, the note about an earlier payment, and a real payment of 0.001 ZEC sent from this build. After a payment of 0.0001 ZEC to a Zcash Name, History showed the name instead of the address. The lookalike warning and the hold on a send to a different address have been checked only by automated tests.
+**Checked by hand** on December 19, 2026, in a mainnet wallet built from this source: the card for a verified and for an unverified profile, the name found for a pasted address, the note about an earlier payment, and a real payment of 0.001 ZEC sent from this build. After a payment of 0.0001 ZEC to a Zcash Name, History showed the name instead of the address. On testnet, the wallet registered the name `zingonamecheck` from the Receive screen: about two minutes after the payment the registry listed it, and Receive showed it and renamed the wallet. Registering a name on mainnet has not been tried. The lookalike warning and the hold on a send to a different address have been checked only by automated tests.
 
 **Checked by a script:** [demo.yml](.github/workflows/demo.yml) packs the Windows, macOS and Linux builds on GitHub, opens each one with a new wallet and waits for the card of a real name through Nym. It does not check the warnings that Windows and macOS show for a downloaded file.
 
@@ -105,7 +108,8 @@ Names in history need a wallet that has paid an address with a Zcash Name.
 - The send is held for a different address only once the profile has arrived. If you confirm before a slow lookup through Nym ends, nothing holds it.
 - Only addresses you pay are looked up, not senders.
 - A lookalike is recognised by the first 6 and last 4 characters. Earlier payments are counted from this wallet's own history, so a wallet that is still syncing may count too few.
-- Mainnet only.
+- Profiles are mainnet only. Names can also be registered on testnet.
+- The price of a name is converted at the wallet's own ZEC rate plus 2%, because Zcash Names uses its own rate. A payment that still falls short, or a name that is reserved or was taken first, is refunded by Zcash Names less 0.001 ZEC. Renewing, moving and releasing a name are not supported.
 - Addresses are compared as text. Another encoding of the same wallet would show as a different address.
 - Avatars are not loaded, because that would reveal the lookup to one more server.
 

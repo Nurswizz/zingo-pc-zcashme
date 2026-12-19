@@ -374,6 +374,11 @@
   font-weight: var(--weight-regular);
 }
 
+.claimSuffix {
+  padding-right: var(--space-12);
+  color: var(--fg-muted);
+}
+
 .unitButton {
   display: inline-flex;
   align-items: center;

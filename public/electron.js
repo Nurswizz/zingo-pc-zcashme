@@ -927,6 +927,7 @@ const nameFetch = createNameFetch({
 const znsLookup = createZnsLookup({ fetchImpl: nameFetch });
 ipcMain.handle("zns:resolve", (_e, name, chain) => znsLookup.resolve(name, chain));
 ipcMain.handle("zns:reverse", (_e, address, chain) => znsLookup.reverse(address, chain));
+ipcMain.handle("zns:treasury", (_e, chain) => znsLookup.treasury(chain));
 
 const zcashMeLookup = createZcashMeLookup({ fetchImpl: nameFetch });
 ipcMain.handle("zcashme:lookup", (_e, name) => zcashMeLookup(name));

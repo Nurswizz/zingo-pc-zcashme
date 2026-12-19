@@ -66,6 +66,18 @@ function createZnsLookup({ fetchImpl }) {
         return { ok: false, reason: "network" };
       }
     },
+
+    // Where a new name is paid for, as the registry publishes it now.
+    async treasury(chain) {
+      const client = clientFor(chain);
+      if (!client) return { ok: false, reason: "unsupported-chain" };
+      try {
+        const { treasury_address: address } = await client.rpc("status");
+        return typeof address === "string" ? { ok: true, address } : { ok: false, reason: "network" };
+      } catch {
+        return { ok: false, reason: "network" };
+      }
+    },
   };
 }
 

@@ -33,6 +33,8 @@ export const native = {
   get_spendable_balance_with_address: jest.fn(),
   // History
   remove_transaction: jest.fn(),
+  // Receive
+  zec_price_over_mixnet: jest.fn(async () => "{}"),
   // Swap
   send_swap_deposit: jest.fn(),
   resume_swap_deposit: jest.fn(),
