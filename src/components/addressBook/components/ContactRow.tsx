@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import {
   ArrowDownToLineIcon,
   ArrowRightLeftIcon,
+  BadgeCheckIcon,
   CopyIcon,
   EllipsisIcon,
   PencilIcon,
@@ -18,6 +19,8 @@ import Utils, { type AddressDisplayKind, displayKindOf, isPublicKind } from "../
 import { ContextApp } from "../../../context/ContextAppState";
 import { useI18n } from "../../../i18n/i18n";
 import { isZnsAlias } from "../../../utils/zns";
+import { confirmedAt } from "../../../utils/contactCheck";
+import { formatDateTime } from "../../../utils/dates";
 import { useCopy } from "../../common/useCopy";
 import { chainDisplayName } from "../../swap/chainDisplayName";
 import { SwapDirectionEnum } from "../../../swap/enums/SwapDirectionEnum";
@@ -33,14 +36,15 @@ type ContactRowProps = {
   item: AddressBookEntryClass;
   /** Every network is listed: a contact off the main one says which it is on. */
   showNetwork: boolean;
+  onCheckCode: () => void;
   onShowQr: () => void;
   onEdit: () => void;
   onDelete: () => void;
 };
 
 /** One contact: who, which chain, and what can be done with it. */
-const ContactRow: React.FC<ContactRowProps> = ({ item, showNetwork, onShowQr, onEdit, onDelete }) => {
-  const { t } = useI18n();
+const ContactRow: React.FC<ContactRowProps> = ({ item, showNetwork, onCheckCode, onShowQr, onEdit, onDelete }) => {
+  const { t, language } = useI18n();
   const navigate = useNavigate();
   const { readOnly, setSendTo, setSwapTo, currentWallet } = useContext(ContextApp);
   const { copy } = useCopy(1500);
@@ -93,6 +97,8 @@ const ContactRow: React.FC<ContactRowProps> = ({ item, showNetwork, onShowQr, on
   // Sending a mainnet address from a testnet wallet would fail, and this
   // wallet holds no other asset to send.
   const sendable = !readOnly && isZec && !!currentWallet && currentWallet.chain_name === item.chain;
+  const takesMemo = sendable && !!receivers?.includes("orchard");
+  const confirmed = confirmedAt(item);
   // ZEC is the near side of every swap, and swaps are mainnet-only.
   const swappable = !readOnly && !isZec && currentWallet?.chain_name === ServerChainNameEnum.mainChainName;
 
@@ -114,6 +120,11 @@ const ContactRow: React.FC<ContactRowProps> = ({ item, showNetwork, onShowQr, on
           {legacy && <Badge tone="warning">{t("receive.legacy")}</Badge>}
           {legacy && <InfoTip label={t("addressbook.legacy-info-label")}>{t("addressbook.legacy-info")}</InfoTip>}
           {!!item.znsAlias && <Badge tone="zns">{t("addressbook.zns-tag", { alias: item.znsAlias })}</Badge>}
+          {confirmed !== undefined && (
+            <Badge tone="accent" icon={BadgeCheckIcon}>
+              {t("addressbook.confirmed-on", { date: formatDateTime(confirmed, language) })}
+            </Badge>
+          )}
           {showNetwork && isZec && !!item.chain && item.chain !== ServerChainNameEnum.mainChainName && (
             <Badge tone="muted">{Utils.chainDisplayName(item.chain)}</Badge>
           )}
@@ -186,6 +197,12 @@ const ContactRow: React.FC<ContactRowProps> = ({ item, showNetwork, onShowQr, on
                 <Icon icon={CopyIcon} size="sm" />
                 {t("addressbook.copy-address")}
               </button>
+              {takesMemo && (
+                <button type="button" role="menuitem" className={styles.menuItem} onClick={pick(onCheckCode)}>
+                  <Icon icon={BadgeCheckIcon} size="sm" />
+                  {t("addressbook.code-check")}
+                </button>
+              )}
               {/* A ZNS name is resolved by the app; a code holding it would scan as nothing a wallet can pay. */}
               {!isZnsAlias(item.address) && !legacy && (
                 <button type="button" role="menuitem" className={styles.menuItem} onClick={pick(onShowQr)}>

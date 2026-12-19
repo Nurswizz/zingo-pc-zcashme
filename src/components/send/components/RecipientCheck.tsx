@@ -2,6 +2,7 @@ import React, { useContext, useMemo } from "react";
 import styles from "../Send.module.css";
 import { ContextApp } from "../../../context/ContextAppState";
 import { useI18n } from "../../../i18n/i18n";
+import { confirmedAt } from "../../../utils/contactCheck";
 import { formatDateTime, formatDay } from "../../../utils/dates";
 import { extractZnsName } from "../../../utils/zns";
 import { ServerChainNameEnum } from "../../appstate";
@@ -50,6 +51,7 @@ const RecipientCheck: React.FC<RecipientCheckProps> = ({ address, name = "", cla
     (syncingStatus.percentage_total_blocks_scanned ?? 0) >= 100;
 
   const contact = lookalike && contactOf.get(lookalike);
+  const confirmed = confirmedAt(addressBook.find((entry) => !entry.own && entry.address === address));
   const last = formatDateTime(paid.last, language);
   return (
     <div className={[styles.check, className ?? ""].filter(Boolean).join(" ")}>
@@ -68,6 +70,7 @@ const RecipientCheck: React.FC<RecipientCheckProps> = ({ address, name = "", cla
           <div className={styles.mono}>{previous}</div>
         </AlertBanner>
       )}
+      {confirmed !== undefined && <div>{t("send.confirmed-code", { date: formatDateTime(confirmed, language) })}</div>}
       <div>
         {paid.count === 0
           ? t("send.paid-never")

@@ -115,6 +115,21 @@ describe("RecipientCheck", () => {
     expect(screen.queryByText(/Looks like/)).not.toBeInTheDocument();
   });
 
+  it("Tests that an address confirmed with a code says when, and another address of the contact does not", () => {
+    const confirmedAt = new Date(2026, 11, 8, 12).getTime() / 1000;
+    const aidar = new AddressBookEntryClass("Aidar", KNOWN, main, "ZEC", undefined, {
+      address: KNOWN,
+      txid: "tx",
+      wrong: 0,
+      confirmedAt,
+    });
+    const { unmount } = check(KNOWN, { addressBook: [aidar] });
+    expect(screen.getByText(/You confirmed this address with a code on Dec 8, 2026/)).toBeInTheDocument();
+    unmount();
+    check("u1other", { addressBook: [aidar, Object.assign({}, aidar, { label: "Edited", address: "u1other" })] });
+    expect(screen.queryByText(/You confirmed this address/)).not.toBeInTheDocument();
+  });
+
   it("Tests that the wallet's own address says nothing", () => {
     const own = Object.assign(Object.create(UnifiedAddressClass.prototype), { encoded_address: KNOWN });
     check(KNOWN, { addressesUnified: [own] });

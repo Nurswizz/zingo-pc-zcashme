@@ -1,5 +1,12 @@
 import path from "path";
-import { AddressBookEntryClass, AddressTags, ServerChainNameEnum, WalletType, ZEC_SWAP_CHAIN } from "../appstate";
+import {
+  AddressBookEntryClass,
+  AddressTags,
+  type ContactCheckType,
+  ServerChainNameEnum,
+  WalletType,
+  ZEC_SWAP_CHAIN,
+} from "../appstate";
 import Utils from "../../utils/utils";
 import {
   extractZnsName,
@@ -91,7 +98,7 @@ export default class AddressbookImpl {
       const alias = znsAliasInLabel(entry.label);
       if (!alias) return entry;
       changed = true;
-      return new AddressBookEntryClass(entry.label, entry.address, entry.chain, entry.swapChain, alias);
+      return new AddressBookEntryClass(entry.label, entry.address, entry.chain, entry.swapChain, alias, entry.check);
     });
     return { migrated, changed };
   }
@@ -116,8 +123,23 @@ export default class AddressbookImpl {
   ): AddressBookEntryClass[] {
     const updated = addressBook.map((entry) =>
       entry.label === oldLabel
-        ? new AddressBookEntryClass(label, address, chain, swapChain, znsAlias?.trim().toLowerCase())
+        ? new AddressBookEntryClass(label, address, chain, swapChain, znsAlias?.trim().toLowerCase(), entry.check)
         : entry,
+    );
+    AddressbookImpl.writeAddressBook(updated);
+    return updated;
+  }
+
+  /** Saves the check of the contact `label`, unless the contact left the address checked. */
+  static saveCheck(
+    addressBook: AddressBookEntryClass[],
+    label: string,
+    check: ContactCheckType,
+  ): AddressBookEntryClass[] {
+    const updated = addressBook.map((e) =>
+      e.label === label && e.address === check.address
+        ? new AddressBookEntryClass(e.label, e.address, e.chain, e.swapChain, e.znsAlias, check)
+        : e,
     );
     AddressbookImpl.writeAddressBook(updated);
     return updated;
@@ -274,7 +296,14 @@ export default class AddressbookImpl {
         const aliases = isZnsAlias(entry.address) ? [] : (folded.get(addressKey(entry.chain, entry.address)) ?? []);
         const label = aliases.reduce((acc, alias) => labelWithZnsAlias(acc, alias), entry.label);
         if (label !== entry.label) changed = true;
-        const kept = new AddressBookEntryClass(label, entry.address, entry.chain, entry.swapChain, entry.znsAlias);
+        const kept = new AddressBookEntryClass(
+          label,
+          entry.address,
+          entry.chain,
+          entry.swapChain,
+          entry.znsAlias,
+          entry.check,
+        );
         if (!isZnsAlias(entry.address)) placed.set(addressKey(entry.chain, entry.address), kept);
         migrated.push(kept);
         continue;

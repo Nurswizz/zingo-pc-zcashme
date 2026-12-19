@@ -1,7 +1,13 @@
 import React, { useContext, useEffect, useMemo, useState } from "react";
 import { BookUserIcon, QrCodeIcon, RefreshCwIcon, SearchXIcon } from "lucide-react";
 import styles from "./Addressbook.module.css";
-import { AddressBookEntryClass, AddressKindEnum, ServerChainNameEnum, ZEC_SWAP_CHAIN } from "../appstate";
+import {
+  AddressBookEntryClass,
+  AddressKindEnum,
+  type ContactCheckType,
+  ServerChainNameEnum,
+  ZEC_SWAP_CHAIN,
+} from "../appstate";
 import Utils, { type AddressDisplayKind, displayKindOf } from "../../utils/utils";
 import { useAddressKind } from "../common/useAddressKind";
 import { ContextApp } from "../../context/ContextAppState";
@@ -35,6 +41,7 @@ import AlertBanner from "../ui/AlertBanner";
 import { EmptyState } from "../ui/EmptyState";
 import { Modal } from "../ui/Modal";
 import ContactRow from "./components/ContactRow";
+import CodeCheckModal from "./components/CodeCheckModal";
 import ContactQrModal from "./components/ContactQrModal";
 import NameCheckModal from "./components/NameCheckModal";
 
@@ -58,12 +65,14 @@ type AddressBookProps = {
     znsAlias?: string,
   ) => void;
   removeAddressBookEntry: (label: string) => void;
+  saveContactCheck: (label: string, check: ContactCheckType) => void;
 };
 
 const AddressBook: React.FC<AddressBookProps> = ({
   addAddressBookEntry,
   editAddressBookEntry,
   removeAddressBookEntry,
+  saveContactCheck,
 }) => {
   const { t } = useI18n();
   const { addressBook, currentWallet, openConfirmModal, addressesUnified, addressesTransparent } =
@@ -101,6 +110,8 @@ const AddressBook: React.FC<AddressBookProps> = ({
   const [showAllNetworks, setShowAllNetworks] = useState<boolean>(false);
   const [qrFor, setQrFor] = useState<AddressBookEntryClass | null>(null);
   const [deleting, setDeleting] = useState<AddressBookEntryClass | null>(null);
+  /** The label of the contact being checked with a code, which changes in the book meanwhile. */
+  const [checkingCode, setCheckingCode] = useState<string | null>(null);
   const [checkingNames, setCheckingNames] = useState<boolean>(false);
 
   const currentChain: ServerChainNameEnum = currentWallet
@@ -200,6 +211,7 @@ const AddressBook: React.FC<AddressBookProps> = ({
       ),
     [addressBook, swapAddresses, ownAddresses],
   );
+  const codeFor = contacts.find((entry) => entry.label === checkingCode);
   const namedContacts = contacts.filter((entry) => !!entry.znsAlias && entry.chain === currentChain);
   const contactsShown: AddressBookEntryClass[] = useMemo(
     () =>
@@ -460,6 +472,7 @@ const AddressBook: React.FC<AddressBookProps> = ({
                   key={entry.label}
                   item={entry}
                   showNetwork={showAllNetworks}
+                  onCheckCode={() => setCheckingCode(entry.label)}
                   onShowQr={() => setQrFor(entry)}
                   onEdit={() => startEdit(entry)}
                   onDelete={() => setDeleting(entry)}
@@ -558,6 +571,14 @@ const AddressBook: React.FC<AddressBookProps> = ({
           }
           modalIsOpen
           closeModal={() => setQrFor(null)}
+        />
+      )}
+
+      {codeFor && (
+        <CodeCheckModal
+          contact={codeFor}
+          onEntered={(check) => saveContactCheck(codeFor.label, check)}
+          onClose={() => setCheckingCode(null)}
         />
       )}
 

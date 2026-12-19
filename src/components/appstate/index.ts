@@ -1,4 +1,4 @@
-import AddressBookEntryClass, { ZEC_SWAP_CHAIN } from "./classes/AddressBookEntryClass";
+import AddressBookEntryClass, { type ContactCheckType, ZEC_SWAP_CHAIN } from "./classes/AddressBookEntryClass";
 import TransparentAddressClass from "./classes/TransparentAddressClass";
 import UnifiedAddressClass from "./classes/UnifiedAddressClass";
 import FetchErrorTypeClass from "./classes/FetchErrorClass";
@@ -38,6 +38,7 @@ import type { SwapToType } from "./AppState";
 
 export {
   AddressBookEntryClass,
+  type ContactCheckType,
   ZEC_SWAP_CHAIN,
   TransparentAddressClass,
   UnifiedAddressClass,

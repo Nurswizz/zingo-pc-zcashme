@@ -29,7 +29,7 @@ import {
   ServerSelectionEnum,
   BlockExplorerEnum,
 } from "../components/appstate";
-import type { AddressBookEntryClass, AddressTags, SwapToType } from "../components/appstate";
+import type { AddressBookEntryClass, AddressTags, ContactCheckType, SwapToType } from "../components/appstate";
 import RPC from "../rpc/rpc";
 import { ZcashURITarget } from "../utils/uris";
 import pickRotationTarget from "../utils/pickRotationTarget";
@@ -711,6 +711,10 @@ const AppRoutes: React.FC = () => {
     [],
   );
 
+  const saveContactCheck = useCallback((label: string, check: ContactCheckType) => {
+    setAddressBookState((prev) => AddressbookImpl.saveCheck(prev, label, check));
+  }, []);
+
   const removeAddressBookEntry = useCallback((label: string) => {
     setAddressBookState((prev) => AddressbookImpl.removeEntry(prev, label));
   }, []);
@@ -1051,6 +1055,7 @@ const AppRoutes: React.FC = () => {
                         addAddressBookEntry={addAddressBookEntry}
                         editAddressBookEntry={editAddressBookEntry}
                         removeAddressBookEntry={removeAddressBookEntry}
+                        saveContactCheck={saveContactCheck}
                       />
                     }
                   />

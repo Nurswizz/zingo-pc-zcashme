@@ -227,6 +227,49 @@ describe("AddressbookImpl ZNS names on contacts", () => {
   });
 });
 
+describe("AddressbookImpl — contacts confirmed with a code", () => {
+  const check = { address: "u1pepe", txid: "tx", wrong: 0, confirmedAt: 1000 };
+  const book = [new AddressBookEntryClass("Pepe", "u1pepe", MAIN, ZEC_SWAP_CHAIN, "pepe.zec", check)];
+
+  beforeEach(() => {
+    jest.spyOn(AddressbookImpl, "writeAddressBook").mockResolvedValue(undefined);
+  });
+
+  it("Tests that the confirmation is saved beside the fields older versions read", () => {
+    const unchecked = [contact("Pepe", "u1pepe", MAIN, ZEC_SWAP_CHAIN, "pepe.zec")];
+    expect(AddressbookImpl.saveCheck(unchecked, "Pepe", check)).toEqual(book);
+    expect(AddressbookImpl.writeAddressBook).toHaveBeenCalledWith(book);
+    expect(JSON.parse(JSON.stringify(book))).toEqual([
+      { label: "Pepe", address: "u1pepe", chain: MAIN, swapChain: "ZEC", znsAlias: "pepe.zec", check },
+    ]);
+  });
+
+  it("Tests that a contact never checked is written as before", () => {
+    expect(JSON.stringify(contact("Ana", "u1ana"))).toBe(
+      '{"label":"Ana","address":"u1ana","chain":"main","swapChain":"ZEC"}',
+    );
+  });
+
+  it("Tests that it stays when only the name changes and goes when the address does", () => {
+    const rename = AddressbookImpl.replaceEntry(book, "Pepe", "Pepe B", "u1pepe", MAIN);
+    expect(rename[0].check).toEqual(check);
+    const moved = AddressbookImpl.replaceEntry(book, "Pepe", "Pepe", "u1new", MAIN);
+    expect(moved[0].check).toBeUndefined();
+    expect(AddressbookImpl.replaceEntry(moved, "Pepe", "Pepe", "u1pepe", MAIN)[0].check).toBeUndefined();
+    expect(AddressbookImpl.followZnsAlias(book, MAIN, "pepe.zec", "u1new")[0].check).toBeUndefined();
+  });
+
+  it("Tests that the check of an address the contact left meanwhile is not saved", () => {
+    expect(AddressbookImpl.saveCheck([contact("Pepe", "u1new")], "Pepe", check)[0].check).toBeUndefined();
+  });
+
+  it("Tests that the startup migrations keep it", () => {
+    expect(AddressbookImpl.migrateZnsAliases(book, new Map()).migrated[0].check).toEqual(check);
+    const old = AddressbookImpl.saveCheck([contact("Pepe (pepe.zec)", "u1pepe")], "Pepe (pepe.zec)", check);
+    expect(AddressbookImpl.backfillZnsAlias(old).migrated[0]).toMatchObject({ znsAlias: "pepe.zec", check });
+  });
+});
+
 describe("AddressbookImpl.removeAddresses", () => {
   it("Tests that every entry of the given addresses goes, whatever its label, when a wallet's swaps are cleared", () => {
     const write = jest.spyOn(AddressbookImpl, "writeAddressBook").mockResolvedValue();

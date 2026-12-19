@@ -2,7 +2,15 @@ import React, { useContext, useState } from "react";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { render } from "../../test-utils";
 import AddressBook from "./Addressbook";
-import { AddressBookEntryClass, ServerChainNameEnum } from "../appstate";
+import {
+  AddressBookEntryClass,
+  type ContactCheckType,
+  ServerChainNameEnum,
+  ValueTransferClass,
+  ValueTransferKindEnum,
+  ValueTransferStatusEnum,
+} from "../appstate";
+import { checkMemo } from "../../utils/contactCheck";
 import { ContextApp } from "../../context/ContextAppState";
 import UnifiedAddressClass from "../appstate/classes/UnifiedAddressClass";
 
@@ -59,6 +67,7 @@ jest.mock("../common/ScanQrModal", () => ({
 }));
 let mockParseTargets: (text: string) => Promise<any> = async (text) => text;
 jest.mock("../../utils/uris", () => ({
+  ...jest.requireActual("../../utils/uris"),
   parseZcashURITargets: (text: string) => mockParseTargets(text),
 }));
 
@@ -76,6 +85,7 @@ const baseProps = {
   addAddressBookEntry: jest.fn(),
   editAddressBookEntry: jest.fn(),
   removeAddressBookEntry: jest.fn(),
+  saveContactCheck: jest.fn(),
 };
 
 describe("AddressBook", () => {
@@ -1019,5 +1029,112 @@ describe("AddressBook — checking the names again", () => {
     fireEvent.click(screen.getByRole("button", { name: "Check names" }));
     fireEvent.click(await screen.findByRole("button", acceptFor("Pepe")));
     expect(screen.queryByDisplayValue("u1pepeold")).not.toBeInTheDocument();
+  });
+});
+
+describe("AddressBook — checking a contact with a code", () => {
+  const MAIN = ServerChainNameEnum.mainChainName;
+  const ADDRESS = "u1alice000000000000wxyz1234";
+  const alice = new AddressBookEntryClass("Alice", ADDRESS, MAIN, "ZEC");
+  const setSendTo = jest.fn();
+  const saved = jest.fn();
+  const codeSent = (time: number, code: string) =>
+    Object.assign(
+      new ValueTransferClass(
+        ValueTransferKindEnum.sent,
+        1,
+        1,
+        ValueTransferStatusEnum.confirmed,
+        `tx${time}`,
+        time,
+        0.0001,
+        ADDRESS,
+      ),
+      { memos: [checkMemo("en", code, ADDRESS)] },
+    );
+  // Holds the book the way Routes does, so the tries and the confirmation are seen at once.
+  const Book = ({ transfers }: { transfers: ValueTransferClass[] }) => {
+    const context = useContext(ContextApp);
+    const [addressBook, setAddressBook] = useState([alice]);
+    return (
+      <ContextApp.Provider
+        value={{
+          ...context,
+          addressBook,
+          setSendTo,
+          valueTransfers: transfers,
+          currentWallet: { id: 1, chain_name: MAIN } as any,
+        }}
+      >
+        <AddressBook
+          {...baseProps}
+          saveContactCheck={(label: string, check: ContactCheckType) => {
+            saved(label, check);
+            setAddressBook((book) => book.map((e) => (e.label === label ? { ...e, check } : e)));
+          }}
+        />
+      </ContextApp.Provider>
+    );
+  };
+  const receivers = (...receivers_available: string[]) =>
+    (native.parse_address as jest.Mock).mockResolvedValue(
+      JSON.stringify({ status: "success", address_kind: "unified", chain_name: "main", receivers_available }),
+    );
+  const open = async (...transfers: ValueTransferClass[]) => {
+    render(<Book transfers={transfers} />);
+    fireEvent.click(screen.getByRole("button", { name: "More actions for Alice" }));
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Check with a code" }));
+    return within(screen.getByRole("dialog"));
+  };
+  const enter = (dialog: ReturnType<typeof within>, code: string) => {
+    fireEvent.change(dialog.getByRole("textbox", { name: "Code the person told you" }), { target: { value: code } });
+    fireEvent.click(dialog.getByRole("button", { name: "Check the code" }));
+  };
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    receivers("orchard");
+  });
+
+  it("Tests that a code only fills in the Send form, in a memo naming the end of the address", async () => {
+    const dialog = await open();
+    expect(dialog.getByText(/by phone or in person/)).toBeInTheDocument();
+    expect(dialog.queryByRole("textbox")).not.toBeInTheDocument();
+    fireEvent.click(dialog.getByRole("button", { name: "Send a code" }));
+    expect(setSendTo).toHaveBeenCalledTimes(1);
+    const target = setSendTo.mock.calls[0][0];
+    expect(target).toMatchObject({ address: ADDRESS, amount: 0.0001 });
+    expect(target.memoString).toMatch(/^Contact check\..*: \d{3} \d{3}\. .*\.\.\.wxyz1234\./);
+    expect(saved).not.toHaveBeenCalled();
+  });
+
+  it("Tests that the right code, typed with or without the space, confirms the contact", async () => {
+    const dialog = await open(codeSent(5, "482193"));
+    enter(dialog, "482 193");
+    expect(saved).toHaveBeenCalledWith("Alice", expect.objectContaining({ address: ADDRESS, txid: "tx5", wrong: 0 }));
+    expect(screen.getAllByText(/^Confirmed on /)).toHaveLength(2);
+    expect(dialog.queryByRole("textbox")).not.toBeInTheDocument();
+    expect(dialog.getByRole("button", { name: "Send a new code" })).toBeInTheDocument();
+  });
+
+  it("Tests that a code is dead after three wrong ones, and half a code costs no try", async () => {
+    const dialog = await open(codeSent(5, "482193"));
+    enter(dialog, "4821");
+    expect(saved).not.toHaveBeenCalled();
+    enter(dialog, "111111");
+    expect(dialog.getByText("Wrong code. Tries left: 2")).toBeInTheDocument();
+    enter(dialog, "222222");
+    enter(dialog, "333333");
+    expect(dialog.getByText(/Too many wrong codes/)).toBeInTheDocument();
+    expect(dialog.queryByRole("textbox")).not.toBeInTheDocument();
+    expect(screen.queryByText(/^Confirmed on /)).not.toBeInTheDocument();
+  });
+
+  it("Tests that the check is not offered when the address takes no memo", async () => {
+    receivers("transparent");
+    render(<Book transfers={[]} />);
+    await screen.findByText("Transparent");
+    fireEvent.click(screen.getByRole("button", { name: "More actions for Alice" }));
+    expect(screen.queryByRole("menuitem", { name: "Check with a code" })).not.toBeInTheDocument();
   });
 });

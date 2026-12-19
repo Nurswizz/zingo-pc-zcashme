@@ -3,6 +3,18 @@ import { ServerChainNameEnum } from "../enums/ServerChainNameEnum";
 /** The `swapChain` of every contact that predates multi-chain entries. */
 export const ZEC_SWAP_CHAIN = "ZEC";
 
+/** The last check of a contact with a code, see utils/contactCheck. */
+export type ContactCheckType = {
+  /** The address checked: the result says nothing about another one. */
+  address: string;
+  /** The transaction that carried the code. */
+  txid: string;
+  /** Wrong codes entered for it. */
+  wrong: number;
+  /** In seconds, once the right code was entered. */
+  confirmedAt?: number;
+};
+
 export default class AddressBookEntryClass {
   label: string;
   address: string;
@@ -21,15 +33,25 @@ export default class AddressBookEntryClass {
   // last resolved to; a send to the contact resolves the name again and says
   // so when the owner has moved it. Set by the app, never typed.
   znsAlias?: string;
+  // Absent until the contact is checked. Versions without it ignore it.
+  check?: ContactCheckType;
   // Set only on the tags of the open wallet that the screens read beside the
   // contacts. Never written to AddressBook.json.
   own?: boolean;
 
-  constructor(label: string, address: string, chain?: ServerChainNameEnum, swapChain?: string, znsAlias?: string) {
+  constructor(
+    label: string,
+    address: string,
+    chain?: ServerChainNameEnum,
+    swapChain?: string,
+    znsAlias?: string,
+    check?: ContactCheckType,
+  ) {
     this.label = label;
     this.address = address;
     this.chain = chain;
     this.swapChain = swapChain;
     if (znsAlias) this.znsAlias = znsAlias;
+    if (check?.address === address) this.check = check;
   }
 }
