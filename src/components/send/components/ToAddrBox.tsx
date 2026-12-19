@@ -530,7 +530,7 @@ const ToAddrBox = ({
 
       <SimilarName name={profileName || lookedUpName(lookup)} />
       {named && <RecipientProfile name={named.name} address={named.address} />}
-      {addressIsValid === 1 && <RecipientCheck address={toLocal} />}
+      {addressIsValid === 1 && <RecipientCheck address={toLocal} name={profileName} />}
 
       {scanOpen && (
         <ScanQrModal

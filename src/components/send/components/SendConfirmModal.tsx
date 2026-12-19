@@ -761,7 +761,12 @@ const RecipientSummary: React.FC<RecipientSummaryProps> = ({
 
       <SimilarName name={profileName} className={styles.recipientProfile} />
       {!!profileName && <RecipientProfile name={profileName} address={toaddr.to} className={styles.recipientProfile} />}
-      <RecipientCheck address={toaddr.to} className={styles.recipientProfile} />
+      <RecipientCheck
+        address={toaddr.to}
+        // A changed name is told below, with both addresses.
+        name={znsCheck?.kind === "changed" ? "" : profileName}
+        className={styles.recipientProfile}
+      />
 
       {znsCheck?.kind === "changed" && (
         <div className={styles.znsDiff}>

@@ -28,6 +28,13 @@ export function formatMonth(seconds: number, language: string): string {
   return new Intl.DateTimeFormat(language, { month: "long", year: "numeric" }).format(new Date(seconds * 1000));
 }
 
+/** A day: "Dec 8, 2026". */
+export function formatDay(seconds: number, language: string): string {
+  return new Intl.DateTimeFormat(language, { day: "numeric", month: "short", year: "numeric" }).format(
+    new Date(seconds * 1000),
+  );
+}
+
 /** A transfer's full time, in its detail: "Dec 8, 2026, 02:05 PM". */
 export function formatDateTime(seconds: number, language: string): string {
   return new Intl.DateTimeFormat(language, {

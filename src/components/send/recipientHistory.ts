@@ -21,12 +21,19 @@ export const paidAddresses = (transfers: ValueTransferClass[]): string[] => [
   ...new Set(transfers.filter(isPayment).map((vt) => vt.address as string)),
 ];
 
-/** How many transactions paid exactly this address, and when the latest one did, in seconds. */
-export const paymentsTo = (address: string, transfers: ValueTransferClass[]): { count: number; last: number } => {
+/** How many transactions paid exactly this address, and when the first and the latest did, in seconds. */
+export const paymentsTo = (
+  address: string,
+  transfers: ValueTransferClass[],
+): { count: number; first: number; last: number } => {
   const times = new Map(
     transfers.filter((vt) => isPayment(vt) && vt.address === address).map((vt) => [vt.txid, vt.time] as const),
   );
-  return { count: times.size, last: Math.max(0, ...times.values()) };
+  return {
+    count: times.size,
+    first: times.size > 0 ? Math.min(...times.values()) : 0,
+    last: Math.max(0, ...times.values()),
+  };
 };
 
 /**

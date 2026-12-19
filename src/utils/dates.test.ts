@@ -1,4 +1,4 @@
-import { formatDateTime, formatMonth, formatWhen } from "./dates";
+import { formatDateTime, formatDay, formatMonth, formatWhen } from "./dates";
 import type { Translate } from "../i18n/i18n";
 
 const t: Translate = (key, options) => `${key}:${(options as { time?: string } | undefined)?.time ?? ""}`;
@@ -21,6 +21,13 @@ describe("formatMonth", () => {
   it("names the month and the year", () => {
     expect(formatMonth(at(2026, 11, 8), "en")).toBe("December 2026");
     expect(formatMonth(at(2026, 11, 8), "es")).toBe("diciembre de 2026");
+  });
+});
+
+describe("formatDay", () => {
+  it("gives the date without the time, in the user's language", () => {
+    expect(formatDay(at(2026, 11, 3), "en")).toBe("Dec 3, 2026");
+    expect(formatDay(at(2026, 11, 3), "es")).toBe("3 dic 2026");
   });
 });
 

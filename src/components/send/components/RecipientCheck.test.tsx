@@ -43,6 +43,57 @@ describe("RecipientCheck", () => {
     expect(screen.getByText(/Paid 2 times before, last Dec 8, 2026/)).toBeInTheDocument();
   });
 
+  describe("since when", () => {
+    const time = new Date(2026, 11, 8, 12).getTime() / 1000;
+    const transfers = [paid(KNOWN, time), paid(KNOWN, time - 5 * 86_400)];
+    const scanned = (percent: number) =>
+      ({
+        percentage_total_outputs_scanned: percent,
+        percentage_total_blocks_scanned: percent,
+      }) as AppState["syncingStatus"];
+
+    it("Tests that a wallet with everything scanned says when the first payment was", () => {
+      check(KNOWN, { valueTransfers: transfers, syncingStatus: scanned(100) });
+      expect(screen.getByText(/Paid 2 times before, first on Dec 3, 2026, last Dec 8, 2026/)).toBeInTheDocument();
+    });
+
+    it("Tests that a wallet still scanning names no first payment, as there may be an earlier one", () => {
+      check(KNOWN, { valueTransfers: transfers, syncingStatus: scanned(99.5) });
+      expect(screen.getByText(/Paid 2 times before, last Dec 8, 2026/)).toBeInTheDocument();
+    });
+  });
+
+  describe("a name paid before at another address", () => {
+    const contact = new AddressBookEntryClass("Maria", "u1old", main, "ZEC", "maria.zec");
+    const checkNamed = (name: string, address: string, contextOverrides: Partial<AppState>) =>
+      render(<RecipientCheck address={address} name={name} />, { contextOverrides });
+    const warning = "You paid maria.zec before at another address";
+
+    it("Tests that it is said, with the address paid then", () => {
+      checkNamed("maria.zec", "u1new", { addressBook: [contact], valueTransfers: [paid("u1old", 1000)] });
+      expect(screen.getByText(warning)).toBeInTheDocument();
+      expect(screen.getByText("u1old")).toBeInTheDocument();
+    });
+
+    it("Tests that it is not said for a contact never paid, the same address, or another name", () => {
+      const transfers = [paid("u1old", 1000)];
+      for (const [name, address, valueTransfers] of [
+        ["maria.zec", "u1new", []],
+        ["maria.zec", "u1old", transfers],
+        ["alice.zec", "u1new", transfers],
+      ] as const) {
+        checkNamed(name, address, { addressBook: [contact], valueTransfers: [...valueTransfers] });
+      }
+      expect(screen.queryByText(/before at another address/)).not.toBeInTheDocument();
+    });
+
+    it("Tests that it is not said again once the new address was paid", () => {
+      const valueTransfers = [paid("u1old", 1000), paid("u1new", 2000)];
+      checkNamed("maria.zec", "u1new", { addressBook: [contact], valueTransfers });
+      expect(screen.queryByText(warning)).not.toBeInTheDocument();
+    });
+  });
+
   it("Tests that a lookalike of a contact is named, with the contact's whole address", () => {
     check(FAKE, { addressBook: [new AddressBookEntryClass("Aidar", KNOWN, main, "ZEC")] });
     expect(screen.getByText("Looks like Aidar, but this is a different address")).toBeInTheDocument();

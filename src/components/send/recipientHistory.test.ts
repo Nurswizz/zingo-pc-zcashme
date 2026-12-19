@@ -21,14 +21,14 @@ const transfer = (
 ) => new ValueTransferClass(type, 10, 1, status, txid, time, 1, address);
 
 describe("paymentsTo", () => {
-  it("Tests that only payments sent to exactly this address count, with the latest time", () => {
+  it("Tests that only payments sent to exactly this address count, with the first and the latest time", () => {
     const transfers = [
       transfer("u1alice", 300),
       transfer("u1alice", 100),
       transfer("u1bob", 900),
       transfer("u1alice", 800, { type: ValueTransferKindEnum.received }),
     ];
-    expect(paymentsTo("u1alice", transfers)).toEqual({ count: 2, last: 300 });
+    expect(paymentsTo("u1alice", transfers)).toEqual({ count: 2, first: 100, last: 300 });
   });
 
   it("Tests that a failed payment does not count, and two outputs of one transaction count once", () => {
@@ -37,8 +37,8 @@ describe("paymentsTo", () => {
       transfer("u1alice", 100, { txid: "same" }),
       transfer("u1alice", 100, { txid: "same" }),
     ];
-    expect(paymentsTo("u1alice", transfers)).toEqual({ count: 1, last: 100 });
-    expect(paymentsTo("u1carol", transfers)).toEqual({ count: 0, last: 0 });
+    expect(paymentsTo("u1alice", transfers)).toEqual({ count: 1, first: 100, last: 100 });
+    expect(paymentsTo("u1carol", transfers)).toEqual({ count: 0, first: 0, last: 0 });
   });
 });
 
