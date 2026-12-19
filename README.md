@@ -10,7 +10,7 @@ Category: Identity, Access & Communication. Challenge: Integrating Zcash Names i
 
 1. Download the app for your system from the [latest release](https://github.com/Nurswizz/zingo-pc-zcashme/releases/latest). [Installation](#4-installation) says how to open it. It keeps its data in its own folder, apart from a Zingo wallet you already have.
 2. Create a new **mainnet** wallet and turn on "Show names from Zcash.me and ZNS" in Settings, App Security.
-3. When the sidebar says "Mixnet ready", open Send and type `zechariah`. The card from the picture appears, usually after about 6.5 seconds, because the lookup goes through Nym.
+3. When the sidebar says "Mixnet ready", open Send and type `zechariah`. The card from the picture appears, usually after about 6.5 seconds, because the lookup goes through Nym. If the wallet says that it could not look the name up, Nym is busy: wait a minute and type the name again.
 4. Copy `zеchariah` into the same field. Its "e" is a Cyrillic letter, so the wallet refuses to look it up and says why.
 
 ## 1. Team
