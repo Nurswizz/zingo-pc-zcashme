@@ -41,11 +41,13 @@ Category: Identity, Access & Communication. Challenge: Integrating Zcash Names i
 
 **What stays private?** Amounts, memos and balances are never sent to these services. With the switch off, the wallet asks only about a name you type yourself, one saved with a contact when you pay them or press Check names, or one in a petition that you press a button to check.
 
-**Who can access what?** With the switch on, Zcash.me sees which name you look up, and the ZNS indexer sees which addresses you paste, have paid, or were given to reply to, unless they are saved as contacts. While the Nym mixnet is on, which is the default, these requests go through it, so the servers see a Nym exit instead of your IP address. If Nym is not ready, the lookup fails instead of going out directly. If you turn the mixnet off, the requests go directly and both servers see your IP address.
+**Who can access what?** With the switch on, Zcash.me sees which name you look up, and the ZNS indexer sees which addresses you paste, have paid, or were given to reply to, unless they are saved as contacts, and your own address when you open it in Receive. While the Nym mixnet is on, which is the default, these requests go through it, so the servers see a Nym exit instead of your IP address. If Nym is not ready, the lookup fails instead of going out directly. If you turn the mixnet off, the requests go directly and both servers see your IP address.
 
 **Registering a name is public:** the name and the address it points to can be seen by anyone. The payment itself is shielded. The address that is paid is built into the wallet, so a lookup server cannot redirect the money. If the registry ever publishes another one, the wallet refuses to pay.
 
 **What a petition proves:** the code goes to the address the name points to, so an outsider cannot sign for a name. The organiser knows the codes and could forge an answer. That is why the list should be published with the viewing key of a wallet made for the petition: the holder of a name can then see a signature they never gave.
+
+**What is and is not protected:** see the [threat model](docs/THREAT_MODEL.md), one page with the test or live check behind each claim.
 
 **Trust rules**
 
@@ -103,7 +105,7 @@ By hand, without any funds:
 
 Names in history need a wallet that has paid an address with a Zcash Name.
 
-**Checked by hand** on December 19, 2026, in a mainnet wallet built from this source: the card for a verified and for an unverified profile, the name found for a pasted address, the note about an earlier payment, and a real payment of 0.001 ZEC sent from this build. After a payment of 0.0001 ZEC to a Zcash Name, History showed the name instead of the address. On testnet, the wallet registered the name `zingonamecheck` from the Receive screen: about two minutes after the payment the registry listed it, and Receive showed it and renamed the wallet. Registering a name on mainnet has not been tried. Also on testnet, one wallet asked `zingonamecheck` to sign a petition, the holder signed it, and the organiser's wallet counted the signature. A third wallet opened with only the organiser's viewing key counted the same. A memo with a reply address was shown as "Says it is from zingonamecheck.zec". The lookalike warning and the hold on a send to a different address have been checked only by automated tests.
+**Checked by hand** on December 19, 2026, in a mainnet wallet built from this source: the card for a verified and for an unverified profile, the name found for a pasted address, the note about an earlier payment, and a real payment of 0.001 ZEC sent from this build. After a payment of 0.0001 ZEC to a Zcash Name, History showed the name instead of the address. On testnet, the wallet registered the name `zingonamecheck` from the Receive screen: about two minutes after the payment the registry listed it, and Receive showed it and renamed the wallet. Registering a name on mainnet has not been tried. Also on testnet, one wallet asked `zingonamecheck` to sign a petition, the holder signed it, and the organiser's wallet counted the signature. A third wallet opened with only the organiser's viewing key counted the same. A memo with a reply address was shown as "Says it is from zingonamecheck.zec". The lookalike warnings for addresses and letters, the hold on a send to a different address, Check names and the box that lets a recipient reply have been checked only by automated tests.
 
 **Checked by a script:** [demo.yml](.github/workflows/demo.yml) packs the Windows, macOS and Linux builds on GitHub, opens each one with a new wallet and waits for the card of a real name through Nym. It does not check the warnings that Windows and macOS show for a downloaded file.
 
