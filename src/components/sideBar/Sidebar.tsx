@@ -30,6 +30,7 @@ import {
   CheckIcon,
   CircleXIcon,
   DownloadIcon,
+  FileSignatureIcon,
   HouseIcon,
   ListIcon,
   MessagesSquareIcon,
@@ -562,6 +563,16 @@ const Sidebar: React.FC<SidebarProps> = ({ doRescan, navigateToLoadingScreenChan
             iconname={MessagesSquareIcon}
             compact={rail}
             badge={newMemos}
+          />
+        )}
+        {/* Names are registered on these two networks only. */}
+        {walletReady && currentWallet.chain_name !== ServerChainNameEnum.regtestChainName && (
+          <SidebarMenuItem
+            name={t("petitions.title")}
+            routeName={routes.PETITIONS}
+            currentRoute={location.pathname}
+            iconname={FileSignatureIcon}
+            compact={rail}
           />
         )}
         <SidebarMenuItem

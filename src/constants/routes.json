@@ -7,6 +7,7 @@
   "ADDRESSBOOK": "/addressbook",
   "HISTORY": "/history",
   "MESSAGES": "/messages",
+  "PETITIONS": "/petitions",
   "ADDNEWWALLET": "/addnewwallet",
   "INSIGHT": "/insight",
   "MIGRATION": "/migration",
