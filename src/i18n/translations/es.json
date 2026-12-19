@@ -232,6 +232,8 @@
     "pools-label": "Pools",
     "reply-to": "Responder a · {name}",
     "reply-own": "Dirección de esta billetera",
+    "reply-unproven": "El remitente escribió esta dirección. No demuestra quién pagó.",
+    "says-from": "Dice ser de {name}",
     "save-contact": "Guardar contacto",
     "remove-action": "Eliminar",
     "remove-ask": "¿Eliminar esta transacción del historial?",

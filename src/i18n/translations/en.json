@@ -232,6 +232,8 @@
     "pools-label": "Pools",
     "reply-to": "Reply to · {name}",
     "reply-own": "This wallet's address",
+    "reply-unproven": "The sender wrote this address. It does not prove who paid.",
+    "says-from": "Says it is from {name}",
     "save-contact": "Save contact",
     "remove-action": "Remove",
     "remove-ask": "Remove this transaction from history?",

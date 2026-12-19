@@ -100,6 +100,14 @@ export function transferStateKey(vt: ValueTransferClass): string {
   }
 }
 
+/**
+ * Who a received payment says it is from: the reply address in its memo, empty
+ * without one. A shielded payment hides its sender, and anyone can write any
+ * address here, so it is never shown as a fact.
+ */
+export const claimedSender = (vt: ValueTransferClass): string =>
+  vt.type === ValueTransferKindEnum.received ? splitReplyTo(vt.memos).replyTo.trim() : "";
+
 /** The memo with its reply-to address taken off the end, as Send writes it. */
 export function splitReplyTo(memos: string[] | undefined): { memo: string; replyTo: string } {
   const all: string = (memos ?? []).join("");

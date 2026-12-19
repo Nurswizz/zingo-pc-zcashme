@@ -18,13 +18,15 @@ type MessageCardProps = {
   vt: ValueTransferClass;
   /** The name the address is saved under, if it is. */
   contact?: string;
+  /** The name the reply address goes by: a contact, or a ZNS name. */
+  replyName?: string;
   onOpen: () => void;
   /** Received since Messages was last open: lit for a moment. */
   fresh?: boolean;
 };
 
 /** One memo in the feed; pressing it opens its transfer. */
-const MessageCard: React.FC<MessageCardProps> = ({ vt, contact, onOpen, fresh = false }) => {
+const MessageCard: React.FC<MessageCardProps> = ({ vt, contact, replyName, onOpen, fresh = false }) => {
   const { t, language } = useI18n();
   const { hide } = useDiscreet();
   const { info, fiat } = useContext(ContextApp);
@@ -76,7 +78,12 @@ const MessageCard: React.FC<MessageCardProps> = ({ vt, contact, onOpen, fresh = 
       </div>
 
       <div className={styles.body}>{memo}</div>
-      {!!replyTo && <div className={styles.reply}>{t("history.reply-to", { name: shorten(replyTo) })}</div>}
+      {!!replyTo && (
+        <div className={styles.reply}>
+          {t("history.reply-to", { name: replyName ?? shorten(replyTo) })}
+          {!!replyName && incoming && <div>{t("history.reply-unproven")}</div>}
+        </div>
+      )}
 
       <div className={styles.foot}>
         {/* Its own press: copying the address does not open the transfer. */}

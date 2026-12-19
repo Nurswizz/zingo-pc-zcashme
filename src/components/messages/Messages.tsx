@@ -9,6 +9,7 @@ import { formatMonth } from "../../utils/dates";
 import { messageMatches } from "../../utils/messageSearch";
 import { useRecipientNames } from "../../utils/reverseNames";
 import TransferDrawer from "../history/components/TransferDrawer";
+import { claimedSender } from "../history/transferText";
 import Screen from "../ui/Screen";
 import Segmented from "../ui/Segmented";
 import SearchField from "../ui/SearchField";
@@ -59,7 +60,7 @@ const Messages: React.FC = () => {
         const incoming = vt.type === ValueTransferKindEnum.received;
         if (filter === "received" && !incoming) return false;
         if (filter === "sent" && incoming) return false;
-        return messageMatches(vt, query, nameOf(vt.address));
+        return messageMatches(vt, query, nameOf(vt.address) ?? nameOf(claimedSender(vt)));
       }),
     [allMemos, filter, query, nameOf],
   );
@@ -100,6 +101,7 @@ const Messages: React.FC = () => {
         key={`${index}-${vt.type}-${vt.txid}`}
         vt={vt}
         contact={nameOf(vt.address)}
+        replyName={nameOf(claimedSender(vt))}
         onOpen={() => setOpenIndex(index)}
         fresh={freshTxids.has(vt.txid)}
       />,

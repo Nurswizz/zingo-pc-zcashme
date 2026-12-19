@@ -2,6 +2,7 @@ import React from "react";
 import { fireEvent, screen, within } from "@testing-library/react";
 import { render } from "../../test-utils";
 import {
+  UnifiedAddressClass,
   AddressBookEntryClass,
   ValueTransferClass,
   ValueTransferKindEnum,
@@ -413,6 +414,40 @@ describe("History — names from the network", () => {
     expect(ipcRenderer.invoke.mock.calls.filter(([c]: string[]) => c === "zns:reverse")).toEqual([
       ["zns:reverse", "u1maria", ServerChainNameEnum.mainChainName],
     ]);
+  });
+
+  it("says who a received payment claims to be from, and that it is only a claim", async () => {
+    mockNamesOn = true;
+    const base = context();
+    const received = makeVt({
+      type: ValueTransferKindEnum.received,
+      txid: "tx-claimed",
+      address: undefined,
+      memos: ["For lunch\nReply to: \nu1maria"],
+    });
+    render(<History />, { contextOverrides: { ...base, valueTransfers: [received] } });
+    fireEvent.click(await screen.findByText("Says it is from maria.zec"));
+    expect(screen.getByText("Reply to · maria.zec")).toBeInTheDocument();
+    expect(screen.getByText(/It does not prove who paid/)).toBeInTheDocument();
+    expect(screen.queryByText("Sent to maria.zec")).not.toBeInTheDocument();
+  });
+
+  it("does not ask about the wallet's own address written as a reply address", () => {
+    mockNamesOn = true;
+    const base = context();
+    const received = makeVt({
+      type: ValueTransferKindEnum.received,
+      address: undefined,
+      memos: ["\nReply to: \nu1me"],
+    });
+    render(<History />, {
+      contextOverrides: {
+        ...base,
+        valueTransfers: [received],
+        addressesUnified: [new UnifiedAddressClass(0, 0, "u1me", true, false, false)],
+      },
+    });
+    expect(ipcRenderer.invoke).not.toHaveBeenCalled();
   });
 
   it("asks nothing while the setting is off", () => {

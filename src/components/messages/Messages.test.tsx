@@ -256,6 +256,17 @@ describe("Messages — names from the network", () => {
     expect(screen.queryByText("Lunch")).not.toBeInTheDocument();
   });
 
+  it("Tests that a received memo names its reply address as the sender's own words, not as a fact.", async () => {
+    mockNamesOn = true;
+    const reply = makeVt({ txid: "tx-reply", address: undefined, memos: ["Hi\nReply to: \nu1maria"] });
+    render(<Messages />, { contextOverrides: { ...contextOverrides, messages: [reply] } });
+    expect(await screen.findByText("Reply to · maria.zec")).toBeInTheDocument();
+    expect(screen.getByText(/The sender wrote this address\. It does not prove who paid\./)).toBeInTheDocument();
+
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "maria.zec" } });
+    expect(screen.getByText("Hi")).toBeInTheDocument();
+  });
+
   it("Tests that nothing is asked while the setting is off.", () => {
     render(<Messages />, { contextOverrides });
     expect(ipcRenderer.invoke).not.toHaveBeenCalled();

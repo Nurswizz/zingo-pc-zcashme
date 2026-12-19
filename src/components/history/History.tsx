@@ -8,6 +8,7 @@ import { useFreshTxids } from "../sideBar/freshRows";
 import TransferRow, { TransferTableHead, type TransferItem } from "./components/TransferRow";
 import SwapDrawer from "./components/SwapDrawer";
 import TransferDrawer from "./components/TransferDrawer";
+import { claimedSender } from "./transferText";
 import { matchesAllWords } from "../../utils/textSearch";
 import { formatMonth } from "../../utils/dates";
 import { useRecipientNames } from "../../utils/reverseNames";
@@ -94,6 +95,14 @@ const History: React.FC<HistoryProps> = ({ resumeSwapDeposit }) => {
       address ? contactOf.get(address) || networkNames.get(address) : undefined,
     [contactOf, networkNames],
   );
+  /** Who a row is with: who was paid, or who a received memo says it is from. */
+  const whoOf = useCallback(
+    (vt: ValueTransferClass): string | undefined => {
+      const sender = nameOf(claimedSender(vt));
+      return sender ? t("history.says-from", { name: sender }) : nameOf(vt.address);
+    },
+    [nameOf, t],
+  );
 
   const hasSwaps = swapRecords.length > 0;
   const grouping = hasSwaps && groupBySwap;
@@ -110,10 +119,10 @@ const History: React.FC<HistoryProps> = ({ resumeSwapDeposit }) => {
   const searchTexts = useMemo(() => {
     return mergedValueTransfers.map((vt: ValueTransferClass) => {
       const record = vt.swapRecordId ? swapsById.get(vt.swapRecordId) : undefined;
-      const own = valueTransferSearchText(vt, nameOf(vt.address));
+      const own = valueTransferSearchText(vt, whoOf(vt));
       return record ? `${own} ${swapRecordSearchText(record)}` : own;
     });
-  }, [mergedValueTransfers, nameOf, swapsById]);
+  }, [mergedValueTransfers, whoOf, swapsById]);
 
   // Searched and filtered before the page is cut, so both reach the whole
   // history rather than the rows already loaded.
@@ -203,7 +212,7 @@ const History: React.FC<HistoryProps> = ({ resumeSwapDeposit }) => {
       <TransferRow
         key={item.key}
         item={item}
-        contact={nameOf(item.vt.address)}
+        contact={whoOf(item.vt)}
         active={item.key === openKey}
         onOpen={() => {
           setSwapDetail(false);

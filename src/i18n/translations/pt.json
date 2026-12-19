@@ -232,6 +232,8 @@
     "pools-label": "Pools",
     "reply-to": "Responder a · {name}",
     "reply-own": "Endereço desta carteira",
+    "reply-unproven": "O remetente escreveu este endereço. Ele não prova quem pagou.",
+    "says-from": "Diz ser de {name}",
     "save-contact": "Salvar contato",
     "remove-action": "Remover",
     "remove-ask": "Remover esta transação do histórico?",

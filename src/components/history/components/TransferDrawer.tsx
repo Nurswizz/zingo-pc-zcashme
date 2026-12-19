@@ -106,7 +106,8 @@ const TransferDrawer: React.FC<TransferDrawerProps> = ({
     addressesTransparent.some((a) => a.encoded_address === address);
   const replyName: string = !replyTo
     ? ""
-    : (contactOf.get(replyTo) ?? (ownAddress(replyTo) ? t("history.reply-own") : shorten(replyTo)));
+    : (contactOf.get(replyTo) ??
+      (ownAddress(replyTo) ? t("history.reply-own") : (networkNames?.get(replyTo) ?? shorten(replyTo))));
   const opReturn: string = (vt.opReturnData ?? []).join("\n");
   const removable: boolean = state === "failed" && vt.confirmations === 0;
   const regtest: boolean = currentWallet?.chain_name === ServerChainNameEnum.regtestChainName;
@@ -433,6 +434,7 @@ const TransferDrawer: React.FC<TransferDrawerProps> = ({
             {!!replyTo && (
               <span className={styles.memoReply} title={replyTo}>
                 {t("history.reply-to", { name: replyName })}
+                {vt.type === ValueTransferKindEnum.received && <div>{t("history.reply-unproven")}</div>}
               </span>
             )}
           </div>

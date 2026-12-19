@@ -1,5 +1,6 @@
 import { useContext, useEffect, useMemo, useState } from "react";
 import { ServerChainNameEnum, ValueTransferClass, ValueTransferKindEnum } from "../components/appstate";
+import { claimedSender } from "../components/history/transferText";
 import { ContextApp } from "../context/ContextAppState";
 import { ipcRenderer } from "../electronBridge";
 import { useNameProfiles } from "./useNameProfiles";
@@ -86,21 +87,23 @@ export function useReverseNames(
 }
 
 /**
- * ZNS names for who was paid and is not a contact. No other address is asked
- * about: the fewer the indexer learns, the better.
+ * ZNS names for who was paid, and for the reply addresses of received memos.
+ * Contacts and the wallet's own addresses are not asked about: the fewer the
+ * indexer learns, the better.
  */
 export function useRecipientNames(
   transfers: ValueTransferClass[],
   contactOf: ReadonlyMap<string, string>,
   chain: ServerChainNameEnum | undefined,
 ): ReadonlyMap<string, string> {
-  const unnamed = useMemo(
-    () =>
-      transfers.flatMap((vt) =>
-        vt.type === ValueTransferKindEnum.sent && vt.address && !contactOf.get(vt.address) ? [vt.address] : [],
-      ),
-    [transfers, contactOf],
-  );
+  const { addressesUnified, addressesTransparent } = useContext(ContextApp);
+  const unnamed = useMemo(() => {
+    const own = new Set([...addressesUnified, ...addressesTransparent].map((a) => a.encoded_address));
+    return transfers.flatMap((vt) => {
+      const address = vt.type === ValueTransferKindEnum.sent ? vt.address : claimedSender(vt);
+      return address && !contactOf.get(address) && !own.has(address) ? [address] : [];
+    });
+  }, [transfers, contactOf, addressesUnified, addressesTransparent]);
   return useReverseNames(unnamed, chain);
 }
 
