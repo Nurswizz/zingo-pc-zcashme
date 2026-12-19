@@ -387,3 +387,9 @@ debug = 1
 # made deliberately at the architecture level — do not flip this flag without
 # first removing `with_panic_guard` everywhere and propagating errors via
 # `Result` only.
+
+# EXPERIMENT: local zingolib with NetworkAccess::request. Replace with a published rev.
+[patch."https://github.com/zingolabs/zingolib"]
+zingolib = { path = "../../zingolib-nym/crates/zingolib" }
+pepper-sync = { path = "../../zingolib-nym/crates/pepper-sync" }
+zl-netutils = { path = "../../zingolib-nym/crates/netutils" }
