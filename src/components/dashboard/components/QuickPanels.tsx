@@ -14,7 +14,12 @@ import Utils from "../../../utils/utils";
 import { SendPageStateClass, ToAddrClass } from "../../appstate";
 import SendConfirmModal from "../../send/components/SendConfirmModal";
 import SendManyJsonType from "../../send/components/SendManyJSONType";
-import NameResult, { type NameLookup, nameQueryOf, useNameLookup } from "../../send/components/NameResult";
+import NameResult, {
+  lookAlikeWarning,
+  type NameLookup,
+  nameQueryOf,
+  useNameLookup,
+} from "../../send/components/NameResult";
 import { recipientVerdict, type RecipientVerdict } from "../../send/recipientVerdict";
 import { useSendFlow } from "../../send/useSendFlow";
 import { useCopy } from "../../common/useCopy";
@@ -213,7 +218,7 @@ export const QuickSend = ({ sendTransaction, followZnsAlias }: QuickSendProps) =
   const memoOff: boolean = !!verdict && verdict.addressIsValid === 1 && !verdict.memoAllowed;
   const problem: string =
     verdict?.addressIsValid === -1 && lookup.kind === "none"
-      ? t(verdict.addressError ?? "send.to-invalid")
+      ? lookAlikeWarning(addressText, t) || t(verdict.addressError ?? "send.to-invalid")
       : verdict?.amountError
         ? t(verdict.amountError)
         : verdict?.memoError

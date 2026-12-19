@@ -15,6 +15,8 @@
     "network-fee": "Taxa de rede",
     "total": "Total",
     "to-invalid": "Não é um endereço Zcash, um contato nem um nome Zcash.",
+    "name-lookalike": "Este nome tem letras de outro alfabeto que parecem latinas: {letters}. Ele não foi consultado. Digite o nome à mão.",
+    "name-invisible": "Este nome tem caracteres invisíveis: {codes}. Ele não foi consultado. Digite o nome à mão.",
     "to-sapling": "Não é possível enviar para Sapling. Peça um endereço Ironwood.",
     "to-unsupported": "Este tipo de endereço ainda não é suportado.",
     "to-expired": "Este endereço expirou. Peça um novo.",

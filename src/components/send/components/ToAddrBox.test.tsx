@@ -1,7 +1,8 @@
 import React from "react";
-import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import { render } from "../../../test-utils";
 import ToAddrBox from "./ToAddrBox";
+import { NAME_LOOKUP_MS } from "./NameResult";
 import { ToAddrClass, ServerChainNameEnum, AddressBookEntryClass, AddressKindEnum } from "../../appstate";
 import UnifiedAddressClass from "../../appstate/classes/UnifiedAddressClass";
 import { splitReplyTo } from "../../history/transferText";
@@ -215,6 +216,22 @@ describe("ToAddrBox", () => {
     typeName("ghost.zcash");
     expect(await screen.findByText(/No one has this name yet/i, {}, { timeout: 2000 })).toBeInTheDocument();
     expect(screen.queryByText(/isn’t a Zcash address/)).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ["a Cyrillic letter", "z\u0435chariah", /look like Latin ones: \u0435 \(U\+0435\)/],
+    ["a Kelvin sign for a k", "\u212aate", /look like Latin ones: \u212a \(U\+212A\)/],
+    ["a byte order mark at the start", "\ufeffmaria.zec", /invisible characters: U\+FEFF/],
+  ])("Tests that a name with %s is warned about and not looked up", async (_what, text, warning) => {
+    const resolve = jest.fn(async () => ({ ok: true as const, address: "u1resolved" }));
+    mockResolveImpl = resolve;
+    render(<ToAddrBox {...makeProps()} />);
+    typeName(text);
+    expect(await screen.findByText(warning)).toBeInTheDocument();
+    expect(screen.queryByText(/isn’t a Zcash address/)).not.toBeInTheDocument();
+    expect(screen.getByRole("textbox", { name: /recipient address/i })).toHaveValue(text);
+    await act(() => new Promise((done) => setTimeout(done, NAME_LOOKUP_MS + 100)));
+    expect(resolve).not.toHaveBeenCalled();
   });
 
   it("Tests that a lookup the resolver did not answer says it failed", async () => {

@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from "react";
 import cstyles from "../../common/Common.module.css";
 import Utils from "../../../utils/utils";
+import type { Translate } from "../../../i18n/i18n";
+import { lookAlikes } from "../../../utils/lookAlikes";
 import { isZnsAlias, resolveZnsAlias } from "../../../utils/zns";
 import { useNameProfiles } from "../../../utils/useNameProfiles";
 import { resolveZcashMeProfile } from "../../../utils/zcashMe";
@@ -14,8 +16,22 @@ const ADDRESS_LIKE = /^(u1|utest1|uregtest1|zs1|ztestsapling|zregtestsapling|t1|
 /** A name the protocol allows, typed without its suffix. */
 const BARE_NAME = /^[a-z0-9]{1,62}$/;
 
+/** Which characters of `text` only look like those of a name, in words. Empty when it has none, or is an address. */
+export const lookAlikeWarning = (text: string, t: Translate): string => {
+  if (ADDRESS_LIKE.test(text.trim())) return "";
+  const { letters, invisible } = lookAlikes(text);
+  return [
+    letters.length > 0 ? t("send.name-lookalike", { letters: letters.join(", ") }) : "",
+    invisible.length > 0 ? t("send.name-invisible", { codes: invisible.join(", ") }) : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
+};
+
 /** The Zcash Name `text` would be: "maria" reads "maria.zec". Empty when it is no name. */
 export const nameQueryOf = (text: string): string => {
+  const { letters, invisible } = lookAlikes(text);
+  if (letters.length > 0 || invisible.length > 0) return "";
   const typed = text.trim().toLowerCase();
   if (!typed || ADDRESS_LIKE.test(typed)) return "";
   if (isZnsAlias(typed)) return typed;

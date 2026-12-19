@@ -14,7 +14,7 @@ import { ZEC_SWAP_CHAIN } from "../../appstate/classes/AddressBookEntryClass";
 import RecipientStatusType from "./RecipientStatusType";
 import { recipientVerdict } from "../recipientVerdict";
 import { znsContactFor } from "../recheckZnsContacts";
-import NameResult, { NameLookup, nameQueryOf, useNameLookup } from "./NameResult";
+import NameResult, { lookAlikeWarning, NameLookup, nameQueryOf, useNameLookup } from "./NameResult";
 import RecipientProfile from "./RecipientProfile";
 import RecipientCheck from "./RecipientCheck";
 import { useFoundName } from "../useFoundName";
@@ -394,7 +394,7 @@ const ToAddrBox = ({
   let said: React.ReactNode = null;
   let addressTone: FieldTone = "neutral";
   if (!nameQuery && addressIsValid === -1) {
-    said = <span>{t(addressError ?? "send.to-invalid")}</span>;
+    said = <span>{lookAlikeWarning(toLocal, t) || t(addressError ?? "send.to-invalid")}</span>;
     addressTone = "invalid";
   } else if (duplicateOfIndex !== undefined) {
     said = <span>{t("sendscreen.same-address", { n: duplicateOfIndex + 1 })}</span>;

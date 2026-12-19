@@ -235,6 +235,13 @@ describe("Dashboard extras", () => {
     expect(screen.getByRole("button", { name: "Review & send" })).toBeDisabled();
   });
 
+  it("Tests that Quick Send names the look-alike letters of a typed name", async () => {
+    renderDash();
+    pickSlot(/^Quick Send/);
+    fireEvent.change(screen.getByRole("textbox", { name: "Zcash address" }), { target: { value: "z\u0435chariah" } });
+    expect(await screen.findByText(/look like Latin ones: \u0435 \(U\+0435\)/)).toBeInTheDocument();
+  });
+
   it("Tests that Quick Send drops the picked contact when it is pressed again", () => {
     renderDash({
       addressBook: [new AddressBookEntryClass("Alice", "u1alice", ServerChainNameEnum.mainChainName, "ZEC")],
