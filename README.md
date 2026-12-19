@@ -6,7 +6,12 @@ Category: Identity, Access & Communication. Challenge: Integrating Zcash Names i
 
 ## 1. Team
 
-<!-- TEAM -->
+| Name | Role |
+|---|---|
+| Nursultan Tumenbay | Product lead, AI-assisted development |
+| Kuandyk Koshanov | Payments and setup testing |
+| Alexandr Churilov | Wallet testing |
+| Ruslan Kadirov | Community and submission |
 
 ## 2. Project Description
 
