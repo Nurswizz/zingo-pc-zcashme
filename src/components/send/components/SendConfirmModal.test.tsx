@@ -19,6 +19,11 @@ const buttonStyles = require("../../ui/Button.module.css");
 
 jest.mock("../../../electronBridge");
 
+let mockProfilesOn = false;
+jest.mock("../../../utils/useNameProfiles", () => ({
+  useNameProfiles: () => ({ enabled: mockProfilesOn, setEnabled: jest.fn() }),
+}));
+
 const mockNavigate = jest.fn();
 jest.mock("react-router-dom", () => {
   const actual = jest.requireActual("react-router-dom");
@@ -532,6 +537,47 @@ describe("SendConfirmModal review", () => {
       render(<SendConfirmModal {...makeProps({ toaddr: { to, znsAlias: "pepe.zec" } })} />);
       expect(screen.getByText("pepe.zec")).toBeInTheDocument();
       expect(screen.getByText(/ZNS re-check/)).toBeInTheDocument();
+    });
+
+    describe("with a Zcash.me profile", () => {
+      const profile = { username: "pepe", displayName: "Pepe Doe", address: to, addressVerified: true, links: [] };
+      beforeEach(() => {
+        (ipcRenderer.invoke as jest.Mock).mockReset().mockResolvedValue({ ok: true, profile });
+      });
+      afterEach(() => {
+        mockProfilesOn = false;
+      });
+
+      it("Tests that it is verified only for the address being paid", async () => {
+        mockProfilesOn = true;
+        render(
+          <SendConfirmModal
+            {...makeProps({
+              recipients: [
+                { to, znsAlias: "pepe.zec" },
+                { to: "u1somewhereelse", znsAlias: "pepe.zec" },
+              ],
+            })}
+          />,
+        );
+        await waitFor(() => expect(screen.getAllByText("Pepe Doe")).toHaveLength(2));
+        expect(screen.getAllByText("Verified on Zcash.me")).toHaveLength(1);
+        expect(screen.getAllByText("Different address")).toHaveLength(1);
+        expect(screen.getByRole("button", { name: /Confirm & send/ })).toBeEnabled();
+      });
+
+      it("Tests that a recipient typed as an address is not looked up", async () => {
+        mockProfilesOn = true;
+        render(<SendConfirmModal {...makeProps({ toaddr: { to } })} />);
+        await screen.findByText("Privacy Level");
+        expect(ipcRenderer.invoke).not.toHaveBeenCalledWith("zcashme:lookup", expect.anything());
+      });
+
+      it("Tests that nothing is asked while profiles are off", async () => {
+        render(<SendConfirmModal {...makeProps({ toaddr: { to, znsAlias: "pepe.zec" } })} />);
+        await screen.findByText("Privacy Level");
+        expect(ipcRenderer.invoke).not.toHaveBeenCalledWith("zcashme:lookup", expect.anything());
+      });
     });
 
     it("Tests that only the contact name shows when the address is a contact", () => {

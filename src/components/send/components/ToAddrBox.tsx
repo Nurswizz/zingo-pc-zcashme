@@ -14,6 +14,7 @@ import { ZEC_SWAP_CHAIN } from "../../appstate/classes/AddressBookEntryClass";
 import RecipientStatusType from "./RecipientStatusType";
 import { recipientVerdict } from "../recipientVerdict";
 import NameResult, { NameLookup, nameQueryOf, useNameLookup } from "./NameResult";
+import RecipientProfile from "./RecipientProfile";
 import {
   ArrowUpDownIcon,
   BookUserIcon,
@@ -193,6 +194,8 @@ const ToAddrBox = ({
   // it, so nothing replaces what they are still typing.
   const nameQuery = znsAlias ? "" : nameQueryOf(toLocal);
   const lookup: NameLookup = useNameLookup(nameQuery, serverChainName);
+
+  const named = znsAlias ? { name: znsAlias, address: toLocal } : lookup.kind === "found" ? lookup : null;
 
   const pickName = (name: string, address: string) => {
     setZnsAlias(name);
@@ -503,6 +506,8 @@ const ToAddrBox = ({
           onPick={pickName}
         />
       )}
+
+      {named && <RecipientProfile name={named.name} address={named.address} />}
 
       {scanOpen && (
         <ScanQrModal

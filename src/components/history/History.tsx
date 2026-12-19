@@ -10,6 +10,7 @@ import SwapDrawer from "./components/SwapDrawer";
 import TransferDrawer from "./components/TransferDrawer";
 import { matchesAllWords } from "../../utils/textSearch";
 import { formatMonth } from "../../utils/dates";
+import { useReverseNames } from "../../utils/reverseNames";
 import { swapRecordSearchText, valueTransferSearchText } from "./historySearchText";
 import { ContextApp } from "../../context/ContextAppState";
 import { addressNames } from "../addressBook/AddressbookImpl";
@@ -71,7 +72,7 @@ function toItems(vts: ValueTransferClass[]): TransferItem[] {
 const History: React.FC<HistoryProps> = ({ resumeSwapDeposit }) => {
   const { t, language } = useI18n();
   const navigate = useNavigate();
-  const { valueTransfers, info, addressBook, fetchError, removeSwapRecord } = useContext(ContextApp);
+  const { valueTransfers, info, addressBook, fetchError, removeSwapRecord, currentWallet } = useContext(ContextApp);
 
   const [query, setQuery] = useState<string>("");
   const [filter, setFilter] = useState<Filter>("all");
@@ -87,6 +88,20 @@ const History: React.FC<HistoryProps> = ({ resumeSwapDeposit }) => {
   const freshTxids = useFreshTxids("history");
   const mergedValueTransfers = useValueTransfersWithSwaps(valueTransfers);
   const contactOf = useMemo(() => addressNames(addressBook), [addressBook]);
+  // Only who was paid and is not a contact: the fewer addresses the indexer learns, the better.
+  const unnamed = useMemo(
+    () =>
+      valueTransfers.flatMap((vt) =>
+        vt.type === ValueTransferKindEnum.sent && vt.address && !contactOf.get(vt.address) ? [vt.address] : [],
+      ),
+    [valueTransfers, contactOf],
+  );
+  const networkNames = useReverseNames(unnamed, currentWallet?.chain_name);
+  const nameOf = useCallback(
+    (address: string | undefined): string | undefined =>
+      address ? contactOf.get(address) || networkNames.get(address) : undefined,
+    [contactOf, networkNames],
+  );
 
   const hasSwaps = swapRecords.length > 0;
   const grouping = hasSwaps && groupBySwap;
@@ -103,10 +118,10 @@ const History: React.FC<HistoryProps> = ({ resumeSwapDeposit }) => {
   const searchTexts = useMemo(() => {
     return mergedValueTransfers.map((vt: ValueTransferClass) => {
       const record = vt.swapRecordId ? swapsById.get(vt.swapRecordId) : undefined;
-      const own = valueTransferSearchText(vt, vt.address ? contactOf.get(vt.address) : undefined);
+      const own = valueTransferSearchText(vt, nameOf(vt.address));
       return record ? `${own} ${swapRecordSearchText(record)}` : own;
     });
-  }, [mergedValueTransfers, contactOf, swapsById]);
+  }, [mergedValueTransfers, nameOf, swapsById]);
 
   // Searched and filtered before the page is cut, so both reach the whole
   // history rather than the rows already loaded.
@@ -196,7 +211,7 @@ const History: React.FC<HistoryProps> = ({ resumeSwapDeposit }) => {
       <TransferRow
         key={item.key}
         item={item}
-        contact={item.vt.address ? contactOf.get(item.vt.address) : undefined}
+        contact={nameOf(item.vt.address)}
         active={item.key === openKey}
         onOpen={() => {
           setSwapDetail(false);
@@ -300,6 +315,7 @@ const History: React.FC<HistoryProps> = ({ resumeSwapDeposit }) => {
           onClose={close}
           onViewDetails={() => setSwapDetail(true)}
           contactOf={contactOf}
+          networkNames={networkNames}
         />
       )}
 
@@ -324,6 +340,7 @@ const History: React.FC<HistoryProps> = ({ resumeSwapDeposit }) => {
           move={move}
           onClose={close}
           contactOf={contactOf}
+          networkNames={networkNames}
         />
       )}
     </Screen>

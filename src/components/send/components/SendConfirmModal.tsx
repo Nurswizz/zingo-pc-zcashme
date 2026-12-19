@@ -16,6 +16,7 @@ import { useCopy } from "../../common/useCopy";
 import { isSameZnsAlias } from "../../../utils/zns";
 import routes from "../../../constants/routes.json";
 import getSendManyJSON from "./getSendManyJSON";
+import RecipientProfile from "./RecipientProfile";
 import SendManyJsonType from "./SendManyJSONType";
 import { ipcRenderer, native } from "../../../electronBridge";
 import { showSnackbar } from "../../ui/Snackbar";
@@ -721,6 +722,10 @@ const RecipientSummary: React.FC<RecipientSummaryProps> = ({
           {privacyLevel !== undefined && <PrivacyBadge level={privacyLevel} />}
         </div>
       </div>
+
+      {!!toaddr.znsAlias && (
+        <RecipientProfile name={toaddr.znsAlias} address={toaddr.to} className={styles.recipientProfile} />
+      )}
 
       {znsCheck?.kind === "changed" && (
         <div className={styles.znsDiff}>
