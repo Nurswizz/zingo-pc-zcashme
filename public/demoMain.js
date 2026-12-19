@@ -1,10 +1,14 @@
 // Entry point of the demo packages only (scripts/demo-package.sh). It keeps the demo apart from an
-// official Zingo PC on the same computer: its own wallet folder, its own lock setting in the system
-// keychain, and "zcash:" links stay with the app that has them.
+// official Zingo PC on the same computer: its own wallet folder and address book, its own lock
+// setting in the system keychain, and "zcash:" links stay with the app that has them.
 const path = require("path");
 const { app } = require("electron");
 
-if (!require("./native.node").set_wallet_base_dir(path.join(app.getPath("userData"), "data", ".zcash"))) {
+const own = app.getPath("userData");
+app.setPath("userData", own);
+app.setPath("appData", own); // The address book goes to "Zingo PC" in here.
+
+if (!require("./native.node").set_wallet_base_dir(path.join(own, "data", ".zcash"))) {
   throw new Error("The demo could not set its own wallet folder.");
 }
 

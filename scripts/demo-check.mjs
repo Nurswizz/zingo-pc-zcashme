@@ -9,12 +9,13 @@ import { chromium } from "playwright-core";
 
 const [app, screenshot, ...args] = process.argv.slice(2);
 const home = homedir();
-const [userData, official] = {
+const [appData, wallets] = {
   darwin: [join(home, "Library/Application Support"), join(home, "Library/Application Support/Zcash")],
   win32: [process.env.APPDATA, join(process.env.APPDATA ?? "", "Zcash")],
   linux: [process.env.XDG_CONFIG_HOME ?? join(home, ".config"), join(home, ".local/share/.zcash")],
 }[process.platform];
-if (existsSync(official)) throw new Error(`There is a Zingo wallet folder here already: ${official}`);
+const official = () => [wallets, join(appData, "Zingo PC")].filter((folder) => existsSync(folder));
+if (official().length) throw new Error(`A Zingo PC has been here already: ${official()}`);
 
 const child = spawn(app, [...args, "--remote-debugging-port=9290"], { stdio: ["ignore", "inherit", "inherit"] });
 child.on("error", (error) => {
@@ -60,6 +61,8 @@ try {
   await open("Settings");
   await page.getByText("App Security", { exact: true }).first().click();
   await page.getByRole("switch", { name: /Show names/ }).click();
+  await open("Address Book");
+  await page.waitForTimeout(1000);
   await open("Send");
   const started = Date.now();
   await page
@@ -70,8 +73,8 @@ try {
   console.log(`card over Nym after ${((Date.now() - started) / 1000).toFixed(1)} s`);
   await page.screenshot({ path: screenshot });
 
-  const own = join(userData, "Zingo PC Names", "data", ".zcash");
-  if (!existsSync(own) || existsSync(official)) throw new Error("The wallet is not in the demo's own folder");
+  const own = join(appData, "Zingo PC Names", "data", ".zcash");
+  if (!existsSync(own) || official().length) throw new Error(`Not only in its own folder: ${official()}`);
   console.log(`wallet in its own folder: ${own}`);
 } catch (error) {
   if (page) {
