@@ -731,6 +731,8 @@
     "add": "Add contact",
     "save": "Save changes",
     "label-long": "Label is too long",
+    "add-address": "Add another address",
+    "group": "{name}: {n} addresses",
     "dup-label": "Duplicate label",
     "dup-address": "Duplicate address",
     "invalid-address": "Invalid address",

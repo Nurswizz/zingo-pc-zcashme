@@ -1138,3 +1138,48 @@ describe("AddressBook — checking a contact with a code", () => {
     expect(screen.queryByRole("menuitem", { name: "Check with a code" })).not.toBeInTheDocument();
   });
 });
+
+describe("AddressBook — several addresses of one person", () => {
+  const MAIN = ServerChainNameEnum.mainChainName;
+  const contact = (label: string, address: string, swapChain = "ZEC") =>
+    new AddressBookEntryClass(label, address, MAIN, swapChain);
+  const show = (...addressBook: AddressBookEntryClass[]) =>
+    render(<AddressBook {...baseProps} />, { contextOverrides: { addressBook } });
+
+  it("Tests that contacts differing only in the note in brackets are listed as one group", () => {
+    show(
+      contact("Alice (work)", "u1work"),
+      contact("Alicia", "u1alicia"),
+      contact("Alice", "u1alice"),
+      contact("Alice (btc)", "bc1q", "BTC"),
+    );
+    const group = within(screen.getByRole("group", { name: "Alice: 3 addresses" }));
+    for (const label of ["Alice", "Alice (work)", "Alice (btc)"]) expect(group.getByText(label)).toBeInTheDocument();
+    expect(group.queryByText("Alicia")).not.toBeInTheDocument();
+  });
+
+  it("Tests that a contact alone is not a group, whatever its name", () => {
+    show(contact("Bob (work)", "u1bob"), contact("(note)", "u1note"));
+    expect(screen.queryByRole("group", { name: /addresses/ })).not.toBeInTheDocument();
+  });
+
+  it("Tests that a code confirms one address of the person, not the others", () => {
+    const confirmed = new AddressBookEntryClass("Alice", "u1alice", MAIN, "ZEC", undefined, {
+      address: "u1alice",
+      txid: "tx",
+      wrong: 0,
+      confirmedAt: 1000,
+    });
+    show(confirmed, contact("Alice (work)", "u1work"));
+    expect(screen.getAllByText(/^Confirmed on /)).toHaveLength(1);
+  });
+
+  it("Tests that Add another address starts a new contact with the next free name", () => {
+    show(contact("Alice", "u1alice"), contact("Alice (2)", "u1two"));
+    fireEvent.click(screen.getByRole("button", { name: "More actions for Alice (2)" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Add another address" }));
+    expect(screen.getByRole("textbox", { name: /label/i })).toHaveValue("Alice (3)");
+    expect(screen.getByRole("textbox", { name: /address/i })).toHaveValue("");
+    expect(screen.getByText("Add new contact")).toBeInTheDocument();
+  });
+});

@@ -731,6 +731,8 @@
     "add": "Adicionar contato",
     "save": "Salvar alterações",
     "label-long": "O rótulo é longo demais",
+    "add-address": "Adicionar outro endereço",
+    "group": "{name}: {n} endereços",
     "dup-label": "Rótulo repetido",
     "dup-address": "Endereço repetido",
     "invalid-address": "Endereço inválido",

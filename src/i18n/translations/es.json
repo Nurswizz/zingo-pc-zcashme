@@ -731,6 +731,8 @@
     "add": "Añadir contacto",
     "save": "Guardar cambios",
     "label-long": "La etiqueta es demasiado larga",
+    "add-address": "Añadir otra dirección",
+    "group": "{name}: {n} direcciones",
     "dup-label": "Etiqueta repetida",
     "dup-address": "Dirección repetida",
     "invalid-address": "Dirección no válida",

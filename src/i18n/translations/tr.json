@@ -731,6 +731,8 @@
     "add": "Kişi ekle",
     "save": "Değişiklikleri kaydet",
     "label-long": "Etiket çok uzun",
+    "add-address": "Başka bir adres ekle",
+    "group": "{name}: {n} adres",
     "dup-label": "Bu etiket zaten var",
     "dup-address": "Bu adres zaten var",
     "invalid-address": "Geçersiz adres",

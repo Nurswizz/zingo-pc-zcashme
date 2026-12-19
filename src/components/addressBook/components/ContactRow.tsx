@@ -7,6 +7,7 @@ import {
   CopyIcon,
   EllipsisIcon,
   PencilIcon,
+  PlusIcon,
   QrCodeIcon,
   SendIcon,
   Trash2Icon,
@@ -39,11 +40,20 @@ type ContactRowProps = {
   onCheckCode: () => void;
   onShowQr: () => void;
   onEdit: () => void;
+  onAddAnother: () => void;
   onDelete: () => void;
 };
 
 /** One contact: who, which chain, and what can be done with it. */
-const ContactRow: React.FC<ContactRowProps> = ({ item, showNetwork, onCheckCode, onShowQr, onEdit, onDelete }) => {
+const ContactRow: React.FC<ContactRowProps> = ({
+  item,
+  showNetwork,
+  onCheckCode,
+  onShowQr,
+  onEdit,
+  onAddAnother,
+  onDelete,
+}) => {
   const { t, language } = useI18n();
   const navigate = useNavigate();
   const { readOnly, setSendTo, setSwapTo, currentWallet } = useContext(ContextApp);
@@ -216,6 +226,10 @@ const ContactRow: React.FC<ContactRowProps> = ({ item, showNetwork, onCheckCode,
                   {t("addressbook.edit")}
                 </button>
               )}
+              <button type="button" role="menuitem" className={styles.menuItem} onClick={pick(onAddAnother)}>
+                <Icon icon={PlusIcon} size="sm" />
+                {t("addressbook.add-address")}
+              </button>
               <div className={styles.menuRule} role="separator" />
               <button
                 type="button"

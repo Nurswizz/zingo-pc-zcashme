@@ -40,6 +40,7 @@ import { Badge } from "../ui/Badge";
 import AlertBanner from "../ui/AlertBanner";
 import { EmptyState } from "../ui/EmptyState";
 import { Modal } from "../ui/Modal";
+import { nextLabel, personOf } from "./contactKind";
 import ContactRow from "./components/ContactRow";
 import CodeCheckModal from "./components/CodeCheckModal";
 import ContactQrModal from "./components/ContactQrModal";
@@ -231,6 +232,12 @@ const AddressBook: React.FC<AddressBookProps> = ({
     [contacts, showAllNetworks, currentChain, filter, query],
   );
 
+  const people = new Map<string, AddressBookEntryClass[]>();
+  for (const entry of contactsShown) {
+    const person = personOf(entry.label);
+    people.set(person, [...(people.get(person) ?? []), entry]);
+  }
+
   // Scanning fills only the address: nothing a payment request carries
   // (amount, memo, its own label) belongs to a contact. A Zcash request naming
   // several recipients gives its first, and says so. A code for another asset
@@ -291,6 +298,16 @@ const AddressBook: React.FC<AddressBookProps> = ({
     setCurrentAddress(entry.address);
     setSwapChain(entry.swapChain ?? ZEC_SWAP_CHAIN);
     if (entry.znsAlias) setResolvedAlias({ alias: entry.znsAlias, address: entry.address });
+  };
+
+  const startAnother = (entry: AddressBookEntryClass) => {
+    clearFields();
+    setCurrentLabel(
+      nextLabel(
+        entry.label,
+        addressBook.map((e) => e.label),
+      ),
+    );
   };
 
   const saveClicked = () => {
@@ -429,6 +446,19 @@ const AddressBook: React.FC<AddressBookProps> = ({
     return chainDisplayName(chain) || chain;
   };
 
+  const contactRow = (entry: AddressBookEntryClass) => (
+    <ContactRow
+      key={entry.label}
+      item={entry}
+      showNetwork={showAllNetworks}
+      onCheckCode={() => setCheckingCode(entry.label)}
+      onShowQr={() => setQrFor(entry)}
+      onEdit={() => startEdit(entry)}
+      onAddAnother={() => startAnother(entry)}
+      onDelete={() => setDeleting(entry)}
+    />
+  );
+
   return (
     <Screen title={t("addressbook.title")}>
       <div className={styles.layout}>
@@ -467,17 +497,23 @@ const AddressBook: React.FC<AddressBookProps> = ({
 
           <Card className={styles.listCard}>
             {contactsShown.length > 0 ? (
-              contactsShown.map((entry) => (
-                <ContactRow
-                  key={entry.label}
-                  item={entry}
-                  showNetwork={showAllNetworks}
-                  onCheckCode={() => setCheckingCode(entry.label)}
-                  onShowQr={() => setQrFor(entry)}
-                  onEdit={() => startEdit(entry)}
-                  onDelete={() => setDeleting(entry)}
-                />
-              ))
+              [...people].map(([person, entries]) =>
+                entries.length === 1 ? (
+                  contactRow(entries[0])
+                ) : (
+                  <div
+                    key={`group ${person}`}
+                    role="group"
+                    aria-label={t("addressbook.group", { name: person, n: entries.length })}
+                    className={styles.group}
+                  >
+                    <div className={styles.groupTitle} aria-hidden>
+                      {t("addressbook.group", { name: person, n: entries.length })}
+                    </div>
+                    {entries.map(contactRow)}
+                  </div>
+                ),
+              )
             ) : (
               <EmptyState
                 icon={query || filter !== "all" ? SearchXIcon : BookUserIcon}

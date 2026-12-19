@@ -16,6 +16,20 @@ export function zcashAddressType(address: string): ZcashAddressType | undefined 
   return undefined;
 }
 
+/**
+ * The person a contact is, without the note in brackets that tells their
+ * addresses apart: "Alice (work)" is Alice. Every label stays unique, since
+ * the book finds a contact by it.
+ */
+export const personOf = (label: string): string => label.replace(/\s*\([^()]*\)$/, "") || label;
+
+/** The first free label for one more address of the same person: "Alice (2)". */
+export function nextLabel(label: string, taken: string[]): string {
+  let n = 2;
+  while (taken.includes(`${personOf(label)} (${n})`)) n++;
+  return `${personOf(label)} (${n})`;
+}
+
 /** A contact's avatar colour, the same every time for the same name. */
 export function contactTone(label: string): AvatarTone {
   let hash = 0;
