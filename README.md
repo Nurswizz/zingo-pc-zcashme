@@ -73,6 +73,8 @@ By hand, without any funds:
 
 Names in history need a wallet that has paid an address with a Zcash Name.
 
+**Checked by hand** on December 19, 2026, in a mainnet wallet built from this source: the card for a verified and for an unverified profile, and a real payment of 0.001 ZEC sent from this build. A name in history after a real payment has so far been checked only by automated tests.
+
 ## 7. Project Limitations
 
 - Lookups do not use Nym. The native module has no general HTTP function over the mixnet, and ZNS needs POST, which ZingoLib does not offer over Nym yet.
