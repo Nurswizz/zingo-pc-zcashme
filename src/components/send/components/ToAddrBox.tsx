@@ -14,7 +14,8 @@ import { ZEC_SWAP_CHAIN } from "../../appstate/classes/AddressBookEntryClass";
 import RecipientStatusType from "./RecipientStatusType";
 import { recipientVerdict } from "../recipientVerdict";
 import { znsContactFor } from "../recheckZnsContacts";
-import NameResult, { lookAlikeWarning, NameLookup, nameQueryOf, useNameLookup } from "./NameResult";
+import NameResult, { lookAlikeWarning, lookedUpName, NameLookup, nameQueryOf, useNameLookup } from "./NameResult";
+import SimilarName from "./SimilarName";
 import RecipientProfile from "./RecipientProfile";
 import RecipientCheck from "./RecipientCheck";
 import { useFoundName } from "../useFoundName";
@@ -527,6 +528,7 @@ const ToAddrBox = ({
         />
       )}
 
+      <SimilarName name={profileName || lookedUpName(lookup)} />
       {named && <RecipientProfile name={named.name} address={named.address} />}
       {addressIsValid === 1 && <RecipientCheck address={toLocal} />}
 

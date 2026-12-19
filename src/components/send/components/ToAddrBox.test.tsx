@@ -234,6 +234,38 @@ describe("ToAddrBox", () => {
     expect(resolve).not.toHaveBeenCalled();
   });
 
+  describe("a name close to one already known", () => {
+    const maria = new AddressBookEntryClass("Maria", "u1maria", ServerChainNameEnum.mainChainName, "ZEC", "maria.zec");
+    const warning = "This is mar1a.zec, not maria.zec from your contacts";
+
+    it.each([
+      ["found", { ok: true as const, address: "u1resolved" }],
+      ["not reachable", { ok: false as const, reason: "network" as const }],
+    ])("Tests that it is said, with names off, when the typed one is %s", async (_what, answer) => {
+      mockResolveImpl = async () => answer;
+      render(<ToAddrBox {...makeProps()} />, { contextOverrides: { addressBook: [maria] } });
+      typeName("mar1a");
+      expect(await screen.findByText(warning, {}, { timeout: 2000 })).toBeInTheDocument();
+      expect(ipcRenderer.invoke).not.toHaveBeenCalled();
+    });
+
+    it("Tests that it stays after the name is picked, which it does not block", async () => {
+      mockResolveImpl = async () => ({ ok: true, address: "u1resolved" });
+      render(<ToAddrBox {...makeProps()} />, { contextOverrides: { addressBook: [maria] } });
+      typeName("mar1a");
+      fireEvent.click(await screen.findByRole("button", { name: /Pay mar1a.zec/ }, { timeout: 2000 }));
+      expect(screen.getByText(warning)).toBeInTheDocument();
+    });
+
+    it("Tests that the contact's own name says nothing", async () => {
+      mockResolveImpl = async () => ({ ok: true, address: "u1maria" });
+      render(<ToAddrBox {...makeProps()} />, { contextOverrides: { addressBook: [maria] } });
+      typeName("maria");
+      await screen.findByRole("button", { name: /Pay maria.zec/ }, { timeout: 2000 });
+      expect(screen.queryByText(/This is/)).not.toBeInTheDocument();
+    });
+  });
+
   it("Tests that a lookup the resolver did not answer says it failed", async () => {
     mockResolveImpl = async () => ({ ok: false, reason: "network" });
     render(<ToAddrBox {...makeProps()} />);

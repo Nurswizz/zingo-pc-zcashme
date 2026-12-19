@@ -1,6 +1,30 @@
-import { lookAlikes } from "./lookAlikes";
+import { lookAlikes, similarName } from "./lookAlikes";
 
 const NONE = { letters: [], invisible: [] };
+
+const NAMES = `
+  james mary robert patricia john jennifer michael linda david elizabeth william barbara richard susan joseph
+  jessica thomas sarah christopher karen charles lisa daniel nancy matthew betty anthony margaret mark sandra
+  donald ashley steven kimberly paul emily andrew donna joshua michelle kenneth carol kevin amanda brian dorothy
+  george melissa timothy deborah ronald stephanie edward rebecca jason sharon jeffrey laura ryan cynthia jacob
+  kathleen gary amy nicholas angela eric shirley jonathan anna stephen brenda larry pamela justin emma scott
+  nicole brandon helen benjamin samantha samuel katherine gregory christine alexander debra frank rachel patrick
+  carolyn raymond janet jack catherine dennis maria jerry heather tyler diane aaron ruth jose julie adam olivia
+  nathan joyce henry virginia zachary victoria douglas kelly peter lauren kyle christina noah joan ethan evelyn
+  jeremy judith walter megan christian andrea keith cheryl roger hannah terry jacqueline austin martha sean
+  gloria gerald teresa carl ann harold sara dylan madison arthur frances lawrence kathryn jordan janice jesse
+  jean bryan abigail billy alice bruce julia gabriel judy joe sophia logan grace alan denise juan amber albert
+  doris willie marilyn elijah danielle wayne beverly randy isabella vincent theresa mason diana roy natalie
+  ralph brittany bobby charlotte russell marie bradley kayla philip alexis eugene lori bob rob tom tim max ben
+  sam leo eva ivan oleg igor anton dmitry sergey pavel nikita olga elena irina natasha svetlana tatiana marina
+  daria polina ksenia aidar dana nurlan aigerim timur ruslan marat azamat carlos luis miguel pedro diego pablo
+  sofia lucia carmen mateo santiago valentina camila joao ana rafael bruno mehmet mustafa ahmet ali fatma ayse
+  emre can deniz wei ming ling hiro yuki kenji sakura omar fatima hassan layla ahmed priya raj arjun anita
+  satoshi alicia zooko hal vitalik nick wendy mallory trent oscar carla paula claudia martin marco luca giulia
+  chiara lorenzo felix lukas jonas lena mia noor zoe ella lily chloe
+`
+  .trim()
+  .split(/\s+/);
 
 describe("lookAlikes", () => {
   it("Tests that plain names, addresses and accented Latin letters hold none", () => {
@@ -31,5 +55,49 @@ describe("lookAlikes", () => {
       expect(lookAlikes(`ma${char}ria`)).toEqual({ letters: [], invisible: [code] });
       expect(lookAlikes(`${char}maria`)).toEqual({ letters: [], invisible: [code] });
     }
+  });
+});
+
+describe("similarName", () => {
+  it.each([
+    ["mar1a", "maria"],
+    ["marla", "maria"],
+    ["b0b", "bob"],
+    ["ian", "lan"],
+    ["rnike", "mike"],
+    ["vvendy", "wendy"],
+    ["ciaire", "claire"],
+    ["dark", "clark"],
+    ["5am", "sam"],
+    ["mariaa", "maria"],
+    ["santigo", "santiago"],
+    ["marta", "maria"],
+    ["maira", "maria"],
+    ["benrard", "bernard"],
+  ])("Tests that %s is taken for %s, and the other way round", (a, b) => {
+    expect(similarName(a, ["somebody", b])).toBe(b);
+    expect(similarName(b, [a])).toBe(a);
+  });
+
+  it.each([
+    ["bob", "rob"],
+    ["mark", "mary"],
+    ["tom", "tim"],
+    ["maria", "mar"],
+    ["maria", "mirai"],
+    ["alice", "bob"],
+  ])("Tests that %s is not taken for %s", (a, b) => {
+    expect(similarName(a, [b])).toBeUndefined();
+  });
+
+  it("Tests that a known name is never taken for another known one", () => {
+    expect(similarName("marie", ["maria", "marie"])).toBeUndefined();
+    expect(similarName("maria", [])).toBeUndefined();
+  });
+
+  it("Tests that among 306 common names fewer than 1 pair in 2000 warns", () => {
+    const pairs = NAMES.flatMap((a, i) => NAMES.slice(i + 1).filter((b) => similarName(a, [b])));
+    expect(NAMES).toHaveLength(306);
+    expect(pairs).toHaveLength(21);
   });
 });

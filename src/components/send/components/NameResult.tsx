@@ -45,6 +45,10 @@ export type NameLookup =
   | { kind: "missing"; name: string }
   | { kind: "failed"; name: string };
 
+/** The name a finished lookup was about, whatever it answered. */
+export const lookedUpName = (lookup: NameLookup): string =>
+  lookup.kind === "none" || lookup.kind === "loading" ? "" : lookup.name;
+
 type NameResultProps = {
   lookup: Exclude<NameLookup, { kind: "none" }>;
   /** The label of the contact that holds the address the name points to. */

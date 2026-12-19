@@ -18,6 +18,7 @@ import routes from "../../../constants/routes.json";
 import getSendManyJSON from "./getSendManyJSON";
 import RecipientProfile, { useRecipientTrust } from "./RecipientProfile";
 import RecipientCheck from "./RecipientCheck";
+import SimilarName from "./SimilarName";
 import { useFoundName } from "../useFoundName";
 import SendManyJsonType from "./SendManyJSONType";
 import { ipcRenderer, native } from "../../../electronBridge";
@@ -758,6 +759,7 @@ const RecipientSummary: React.FC<RecipientSummaryProps> = ({
         </div>
       </div>
 
+      <SimilarName name={profileName} className={styles.recipientProfile} />
       {!!profileName && <RecipientProfile name={profileName} address={toaddr.to} className={styles.recipientProfile} />}
       <RecipientCheck address={toaddr.to} className={styles.recipientProfile} />
 

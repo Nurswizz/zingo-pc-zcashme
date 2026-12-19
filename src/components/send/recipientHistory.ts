@@ -1,4 +1,13 @@
-import { ValueTransferClass, ValueTransferKindEnum, ValueTransferStatusEnum } from "../appstate";
+import {
+  AddressBookEntryClass,
+  ServerChainNameEnum,
+  ValueTransferClass,
+  ValueTransferKindEnum,
+  ValueTransferStatusEnum,
+} from "../appstate";
+import { petitionsIn } from "../../utils/petitions";
+import { cachedName } from "../../utils/reverseNames";
+import { extractZnsName } from "../../utils/zns";
 
 /** The ends of an address people compare by eye, its "u1" or "zs1" included in the start. */
 const HEAD = 6;
@@ -34,3 +43,28 @@ export const lookalikeOf = (address: string, known: string[]): string | undefine
           other.slice(-TAIL) === address.slice(-TAIL),
       )
     : undefined;
+
+export type KnownName = { /** Without the suffix. */ name: string; address: string; contact: boolean };
+
+/**
+ * The Zcash Names this computer already ties to an address: those of contacts first, then those of
+ * addresses paid, from petitions and from what History looked up since the app started.
+ */
+export const knownNames = (
+  addressBook: AddressBookEntryClass[],
+  transfers: ValueTransferClass[],
+  chain: ServerChainNameEnum,
+): KnownName[] =>
+  [
+    ...addressBook
+      .filter((entry) => !entry.own && entry.chain === chain)
+      .map(({ znsAlias, address }) => ({ name: extractZnsName(znsAlias ?? address) ?? "", address, contact: true })),
+    ...petitionsIn(transfers).flatMap(({ names }) =>
+      names.map(({ name, address }) => ({ name, address, contact: false })),
+    ),
+    ...paidAddresses(transfers).map((address) => ({
+      name: extractZnsName(cachedName(address, chain)) ?? "",
+      address,
+      contact: false,
+    })),
+  ].filter(({ name }) => !!name);

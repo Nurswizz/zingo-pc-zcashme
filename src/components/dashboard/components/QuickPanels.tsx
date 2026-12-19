@@ -16,10 +16,12 @@ import SendConfirmModal from "../../send/components/SendConfirmModal";
 import SendManyJsonType from "../../send/components/SendManyJSONType";
 import NameResult, {
   lookAlikeWarning,
+  lookedUpName,
   type NameLookup,
   nameQueryOf,
   useNameLookup,
 } from "../../send/components/NameResult";
+import SimilarName from "../../send/components/SimilarName";
 import { recipientVerdict, type RecipientVerdict } from "../../send/recipientVerdict";
 import { useSendFlow } from "../../send/useSendFlow";
 import { useCopy } from "../../common/useCopy";
@@ -288,6 +290,7 @@ export const QuickSend = ({ sendTransaction, followZnsAlias }: QuickSendProps) =
             )}
           </>
         )}
+        <SimilarName name={row.znsAlias || lookedUpName(lookup)} />
         <TextField
           aria-label={t("dashboard.quick-amount")}
           placeholder={t("dashboard.quick-amount")}

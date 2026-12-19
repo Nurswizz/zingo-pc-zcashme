@@ -603,6 +603,21 @@ describe("SendConfirmModal review", () => {
         expect(ipcRenderer.invoke).toHaveBeenCalledWith("zcashme:lookup", "pepe");
       });
 
+      it("Tests that a name close to a contact's is pointed out, with names off, and does not block", async () => {
+        const contact = new AddressBookEntryClass(
+          "Maria",
+          "u1m",
+          ServerChainNameEnum.mainChainName,
+          "ZEC",
+          "maria.zec",
+        );
+        render(<SendConfirmModal {...makeProps({ toaddr: { to, znsAlias: "marla.zec" } })} />, {
+          contextOverrides: { addressBook: [contact] },
+        });
+        expect(await screen.findByText("This is marla.zec, not maria.zec from your contacts")).toBeInTheDocument();
+        expect(screen.getByRole("button", { name: /Confirm & send/ })).toBeEnabled();
+      });
+
       it("Tests that a pasted address is named by the ZNS name that points to it", async () => {
         mockProfilesOn = true;
         _clearReverseNamesForTests();

@@ -40,6 +40,10 @@ async function nameOf(address: string, chain: ServerChainNameEnum, signal: Abort
   return name;
 }
 
+/** The name of an address a screen already looked up, as "maria.zec", without asking again. */
+export const cachedName = (address: string, chain: ServerChainNameEnum): string =>
+  cache.get(`${chain}:${address}`)?.name ?? "";
+
 /** Reports each address that has a name, as "maria.zec", until `signal` stops it. */
 export async function resolveNames(
   addresses: string[],
