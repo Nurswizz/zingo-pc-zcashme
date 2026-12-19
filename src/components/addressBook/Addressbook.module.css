@@ -257,6 +257,10 @@
   line-height: 1.5;
 }
 
+.codeSteps li {
+  list-style: decimal;
+}
+
 .codeForm {
   display: flex;
   flex-direction: column;
