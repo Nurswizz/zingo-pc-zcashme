@@ -1,0 +1,73 @@
+name: Demo packages
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  pack:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-15
+            app: dist/mac-arm64/Zingo PC Names.app/Contents/MacOS/Zingo PC Names
+          - runner: macos-15-intel
+            app: dist/mac/Zingo PC Names.app/Contents/MacOS/Zingo PC Names
+          - runner: windows-latest
+            app: dist/win-unpacked/Zingo PC Names.exe
+    runs-on: ${{ matrix.runner }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.x
+      - uses: jwlawson/actions-setup-cmake@v2
+        with:
+          cmake-version: latest
+      - run: yarn setup
+
+      - uses: actions/cache/restore@v4
+        id: native
+        with:
+          path: src/native.node
+          key: native-${{ matrix.runner }}-${{ hashFiles('native/**') }}
+      - name: Build the wallet engine
+        if: steps.native.outputs.cache-hit != 'true'
+        env:
+          LZMA_API_STATIC: 1
+        run: yarn neon
+      - uses: actions/cache/save@v4
+        if: steps.native.outputs.cache-hit != 'true'
+        with:
+          path: src/native.node
+          key: ${{ steps.native.outputs.cache-primary-key }}
+
+      - name: Add the Visual C++ runtime
+        if: runner.os == 'Windows'
+        run: node scripts/stage-vcruntime.js --arch x64
+      - run: sh scripts/demo-package.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: zingo-pc-names-${{ matrix.runner }}
+          path: |
+            dist/*.dmg
+            dist/*.zip
+
+      - name: Open the package and look up a name over Nym
+        run: |
+          npm install --no-save --prefix "$RUNNER_TEMP/check" playwright-core@1
+          cp scripts/demo-check.mjs "$RUNNER_TEMP/check/"
+          node "$RUNNER_TEMP/check/demo-check.mjs" "${{ matrix.app }}" "$RUNNER_TEMP/card.png"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: card-${{ matrix.runner }}
+          path: ${{ runner.temp }}/card.png
+          if-no-files-found: ignore

@@ -44,7 +44,7 @@ Category: Identity, Access & Communication. Challenge: Integrating Zcash Names i
 |---|---|
 | Verified on Zcash.me | The profile's owner proved the address, and it is exactly the address being paid |
 | Not verified | The address matches, but the owner never proved it |
-| Different address | The profile holds another address. This is a reason to check, not proof of fraud |
+| Different address | The profile holds another address. This is a reason to check, not proof of fraud, so the send is held until you tick that you checked the address |
 | A name in history | The name resolves back to exactly that address |
 
 ## 4. Installation
@@ -100,6 +100,7 @@ Names in history need a wallet that has paid an address with a Zcash Name.
 
 - Lookups through Nym are slow. In 9 checks on December 19, 2026 the card appeared every time, usually after about 6.5 seconds and at worst after 16.
 - Lookups through Nym need a small addition to ZingoLib: a general HTTPS request over the mixnet. It is not in the official ZingoLib yet, so this build uses a fork.
+- The send is held for a different address only once the profile has arrived. If you confirm before a slow lookup through Nym ends, nothing holds it.
 - Only addresses you pay are looked up, not senders.
 - A lookalike is recognised by the first 6 and last 4 characters. Earlier payments are counted from this wallet's own history, so a wallet that is still syncing may count too few.
 - Mainnet only.
