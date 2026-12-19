@@ -31,8 +31,11 @@ const ANNUAL_USD = [12_480, 2_720, 920, 472, 188, 112, 48, 32, 24, 18];
 const RATE_MARGIN = 1.02;
 const ZATS = 10 ** 8;
 
-/** The names this wallet can look up, which the mint sells. */
-export const isClaimable = (name: string): boolean => /^[a-z0-9]{1,62}$/.test(name);
+/**
+ * The names worth paying for. The mint sells up to 63 characters, but the
+ * registry's resolver finds nothing over 32: those mostly copy addresses.
+ */
+export const isClaimable = (name: string): boolean => /^[a-z0-9]{1,32}$/.test(name);
 
 export const claimUsd = (name: string, term: ClaimTerm): number =>
   ANNUAL_USD[Math.min(name.length, ANNUAL_USD.length) - 1] * TERM_YEARS[term];

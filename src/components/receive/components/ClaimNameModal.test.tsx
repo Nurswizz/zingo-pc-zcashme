@@ -93,7 +93,7 @@ describe("ClaimNameModal", () => {
   it("Tests that a name the protocol forbids is not looked up", async () => {
     open();
     typeName("my-cafe");
-    expect(screen.getByText("Use letters a–z and digits only, up to 62.")).toBeInTheDocument();
+    expect(screen.getByText("Use letters a–z and digits only, up to 32.")).toBeInTheDocument();
     expect(ipcRenderer.invoke).not.toHaveBeenCalled();
   });
 

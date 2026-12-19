@@ -37,6 +37,12 @@ describe("claimMemo", () => {
 });
 
 describe("isClaimable", () => {
+  it("Tests that a name nobody could look up is not sold: the registry answers for 32 characters at most", () => {
+    expect(isClaimable("a".repeat(32))).toBe(true);
+    expect(isClaimable("a".repeat(33))).toBe(false);
+    expect(isClaimable("0xdac17f958d2ee523a2206206994597c13d831ec7")).toBe(false);
+  });
+
   it("Tests that only lowercase letters and digits make a name", () => {
     expect(isClaimable("alice1")).toBe(true);
     for (const bad of ["", "Alice", "a-b", "a.zec", "a b", "a:forever", "a".repeat(63)]) {

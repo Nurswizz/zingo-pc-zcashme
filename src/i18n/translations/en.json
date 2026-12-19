@@ -101,7 +101,7 @@
     "claim-title": "Get a Zcash Name",
     "claim-intro": "Pick a short name. People who pay it will pay this address.",
     "claim-name": "Name",
-    "claim-invalid": "Use letters a–z and digits only, up to 62.",
+    "claim-invalid": "Use letters a–z and digits only, up to 32.",
     "claim-looking": "Looking it up…",
     "claim-free": "{name} is free",
     "claim-taken": "{name} is already taken",

@@ -101,7 +101,7 @@
     "claim-title": "Zcash adı al",
     "claim-intro": "Kısa bir ad seçin. Bu ada ödeme yapanlar bu adrese öder.",
     "claim-name": "Ad",
-    "claim-invalid": "Yalnızca a–z harfleri ve rakamlar, en fazla 62.",
+    "claim-invalid": "Yalnızca a–z harfleri ve rakamlar, en fazla 32.",
     "claim-looking": "Aranıyor…",
     "claim-free": "{name} boşta",
     "claim-taken": "{name} zaten alınmış",
