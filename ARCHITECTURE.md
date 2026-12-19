@@ -12,6 +12,8 @@
 - Адрес для ответа: галочка в `ToAddrBox.tsx` пишет `memoReplyTo` строкой `REPLY_TO_MARKER` из `components/history/transferText.ts`, её же читает история. Для memo, которые начинаются с `ZNS:`, она выключена.
 - Проверка имён в контактах: `components/addressBook/components/NameCheckModal.tsx` спрашивает имена заново через `resolveAgain` из `components/send/recheckZnsContacts.ts`. Новый адрес сохраняется только по нажатию для каждого контакта.
 - Проверка по данным кошелька, без сети: `components/send/recipientHistory.ts` (похожий адрес, прошлые платежи) и `components/send/components/RecipientCheck.tsx`.
+- Проверка контакта кодом: `utils/contactCheck.ts`, код читается из истории отправок, отметка привязана к адресу контакта.
+- Журнал запросов: пишется внутри `nameFetch.js`, только в памяти, показан в настройках.
 
 Внешние сервисы: `zcash.me/api/lookup` (публичный, без ключа) и индексатор ZNS. Оба видят, о ком спрашивают, поэтому функция выключена по умолчанию. IP-адрес они видят, только если пользователь выключил Nym.
 
