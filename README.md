@@ -53,8 +53,10 @@ Category: Identity, Access & Communication. Challenge: Integrating Zcash Names i
 
 ```bash
 chmod +x zingo-pc-names-x86_64.AppImage
-./zingo-pc-names-x86_64.AppImage
+./zingo-pc-names-x86_64.AppImage --appimage-extract-and-run
 ```
+
+The option is there because recent Ubuntu versions come without the FUSE library that AppImages otherwise need.
 
 It is called "Zingo PC Names" and keeps its wallet in its own folder, so it does not touch a Zingo wallet you already have. Use it for trying the feature, with small amounts. Then follow the steps in [Testing](#6-testing).
 
@@ -92,7 +94,7 @@ By hand, without any funds:
 
 Names in history need a wallet that has paid an address with a Zcash Name.
 
-**Checked by hand** on December 19, 2026, in a mainnet wallet built from this source: the card for a verified and for an unverified profile, the name found for a pasted address, the note about an earlier payment, and a real payment of 0.001 ZEC sent from this build. After a payment of 0.0001 ZEC to a Zcash Name, History showed the name instead of the address. The lookalike warning has been checked only by automated tests.
+**Checked by hand** on December 19, 2026, in a mainnet wallet built from this source: the card for a verified and for an unverified profile, the name found for a pasted address, the note about an earlier payment, and a real payment of 0.001 ZEC sent from this build. After a payment of 0.0001 ZEC to a Zcash Name, History showed the name instead of the address. The ready-to-run build was opened from an empty folder, and the cards of three names appeared through Nym. The lookalike warning has been checked only by automated tests.
 
 ## 7. Project Limitations
 
