@@ -49,16 +49,16 @@ Category: Identity, Access & Communication. Challenge: Integrating Zcash Names i
 
 ## 4. Installation
 
-**Ready to run on Linux (x64, Ubuntu 24.04 or newer):** download `zingo-pc-names-x86_64.AppImage` from the [latest release](https://github.com/Nurswizz/zingo-pc-zcashme/releases/latest), then:
+**Ready to run:** download the file for your system from the [latest release](https://github.com/Nurswizz/zingo-pc-zcashme/releases/latest). These are demo builds without a paid signature, so Windows and macOS warn about them.
 
-```bash
-chmod +x zingo-pc-names-x86_64.AppImage
-./zingo-pc-names-x86_64.AppImage --appimage-extract-and-run
-```
+| System | File | How to open |
+|---|---|---|
+| Windows 10 or newer, x64 | `zingo-pc-names-windows-x64.zip` | Unpack it and run `Zingo PC Names.exe`. If Windows warns, choose More info, Run anyway |
+| macOS, Apple silicon | `zingo-pc-names-mac-arm64.dmg` | Drag the app to Applications, then run `xattr -dr com.apple.quarantine "/Applications/Zingo PC Names.app"` in Terminal and open it |
+| macOS, Intel | `zingo-pc-names-mac-x64.dmg` | The same |
+| Linux x64, Ubuntu 22.04 or newer | `zingo-pc-names-x86_64.AppImage` | `chmod +x` it and run it with `--appimage-extract-and-run`, because recent Ubuntu versions come without the FUSE library |
 
-The option is there because recent Ubuntu versions come without the FUSE library that AppImages otherwise need.
-
-It is called "Zingo PC Names" and keeps its wallet in its own folder, so it does not touch a Zingo wallet you already have. Use it for trying the feature, with small amounts. Then follow the steps in [Testing](#6-testing).
+The app is called "Zingo PC Names". Its wallets, address book and settings are in its own folder, so a Zingo wallet you already have is not touched. Use it for trying the feature, with small amounts. Then follow the steps in [Testing](#6-testing).
 
 **From source. Prerequisites:** Node.js 22, Yarn 1, stable Rust, CMake.
 
@@ -94,7 +94,9 @@ By hand, without any funds:
 
 Names in history need a wallet that has paid an address with a Zcash Name.
 
-**Checked by hand** on December 19, 2026, in a mainnet wallet built from this source: the card for a verified and for an unverified profile, the name found for a pasted address, the note about an earlier payment, and a real payment of 0.001 ZEC sent from this build. After a payment of 0.0001 ZEC to a Zcash Name, History showed the name instead of the address. The ready-to-run build was opened from an empty folder, and the cards of three names appeared through Nym. The lookalike warning has been checked only by automated tests.
+**Checked by hand** on December 19, 2026, in a mainnet wallet built from this source: the card for a verified and for an unverified profile, the name found for a pasted address, the note about an earlier payment, and a real payment of 0.001 ZEC sent from this build. After a payment of 0.0001 ZEC to a Zcash Name, History showed the name instead of the address. The lookalike warning and the hold on a send to a different address have been checked only by automated tests.
+
+**Checked by a script:** [demo.yml](.github/workflows/demo.yml) packs the Windows, macOS and Linux builds on GitHub, opens each one with a new wallet and waits for the card of a real name through Nym. It does not check the warnings that Windows and macOS show for a downloaded file.
 
 ## 7. Project Limitations
 

@@ -10,4 +10,4 @@
 
 Внешние сервисы: `zcash.me/api/lookup` (публичный, без ключа) и индексатор ZNS. Оба видят, о ком спрашивают, поэтому функция выключена по умолчанию. IP-адрес они видят, только если пользователь выключил Nym.
 
-Демо-сборки: `scripts/demo-package.sh` с `scripts/demo-config.js`, вход `public/demoMain.js` (своя папка кошелька). Windows и macOS собирает `.github/workflows/demo.yml`, он же открывает готовую сборку и ищет имя через Nym (`scripts/demo-check.mjs`).
+Демо-сборки: `scripts/demo-package.sh` с `scripts/demo-config.js`, вход `public/demoMain.js` (своя папка кошелька). Все системы собирает `.github/workflows/demo.yml`, он же открывает каждую сборку, ищет имя через Nym (`scripts/demo-check.mjs`) и кладёт файлы в черновик релиза.
