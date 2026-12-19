@@ -35,7 +35,7 @@ Category: Identity, Access & Communication. Challenge: Integrating Zcash Names i
 
 **What stays private?** Amounts, memos and balances are never sent to these services. With the switch off, this feature makes no requests.
 
-**Who can access what?** With the switch on, Zcash.me sees which name you look up, and the ZNS indexer sees which addresses you paste or have paid, unless they are saved as contacts. These requests go directly, not through the Nym mixnet, so both servers also see your IP address.
+**Who can access what?** With the switch on, Zcash.me sees which name you look up, and the ZNS indexer sees which addresses you paste or have paid, unless they are saved as contacts. While the Nym mixnet is on, which is the default, these requests go through it, so the servers see a Nym exit instead of your IP address. If Nym is not ready, the lookup fails instead of going out directly. If you turn the mixnet off, the requests go directly and both servers see your IP address.
 
 **Trust rules**
 
@@ -86,7 +86,8 @@ Names in history need a wallet that has paid an address with a Zcash Name.
 
 ## 7. Project Limitations
 
-- Lookups do not use Nym. The native module has no general HTTP function over the mixnet, and ZNS needs POST, which ZingoLib does not offer over Nym yet.
+- Lookups through Nym are slow. In 9 checks on December 19, 2026 the card appeared every time, usually after about 6.5 seconds and at worst after 16.
+- Lookups through Nym need a small addition to ZingoLib: a general HTTPS request over the mixnet. It is not in the official ZingoLib yet, so this build uses a fork.
 - Only addresses you pay are looked up, not senders.
 - A lookalike is recognised by the first 6 and last 4 characters. Earlier payments are counted from this wallet's own history, so a wallet that is still syncing may count too few.
 - Mainnet only.
@@ -524,8 +525,8 @@ focus shows a ring on every control, and the app follows the system's
 
 The wallet runs its own Nym client, which starts when a wallet opens. It watches the
 network route and reconnects by itself after a change or a stall. What the mixnet covers
-is the two surfaces zingolib judged highest-linkage (its ADR 0011): sending a
-payment, and fetching the price. Syncing is not one of them.
+is the two surfaces zingolib judged highest-linkage (its ADR 0011), sending a
+payment and fetching the price, and in this build name lookups too. Syncing is not one of them.
 
 **Goes through the mixnet**
 
@@ -540,6 +541,9 @@ payment, and fetching the price. Syncing is not one of them.
   name and follow the same rule
 - **The ZEC price in USD.** Mixnet-only: no setting sends it over clearnet, and
   while the mixnet is off the figures read `USD --` rather than falling back
+- **Name lookups**, both Zcash.me profiles and the Zcash Name Service. A contact saved from a name asks
+  again on every send to that contact, so the service sees the name, but not the IP. With the mixnet
+  turned off they go over clearnet
 
 **Goes over clearnet**
 
@@ -562,8 +566,6 @@ payment, and fetching the price. Syncing is not one of them.
   addresses a quote has to carry.
   The Swap screen says so, and [docs/swap-privacy.md](docs/swap-privacy.md) has
   the reasoning and what it would take to change
-- Resolving a `name.zcash` alias, which asks the Zcash Name Service. A contact saved from a name asks
-  it again on every send to that contact, so the service sees which name this IP is about to pay
 - The server list, fetched from `hosh.zec.rocks` at launch for Mainnet and on demand for Testnet, and
   kept for six hours
 - Anything handed to your browser: a block explorer, or "Open in wallet" on a
