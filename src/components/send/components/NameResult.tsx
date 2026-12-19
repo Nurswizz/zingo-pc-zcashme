@@ -2,6 +2,8 @@ import React, { useEffect, useState } from "react";
 import cstyles from "../../common/Common.module.css";
 import Utils from "../../../utils/utils";
 import { isZnsAlias, resolveZnsAlias } from "../../../utils/zns";
+import { useNameProfiles } from "../../../utils/useNameProfiles";
+import { resolveZcashMeProfile } from "../../../utils/zcashMe";
 import { ServerChainNameEnum } from "../../appstate";
 
 /** How long the field waits after the last keystroke before it looks a name up. */
@@ -81,9 +83,12 @@ export default NameResult;
 /**
  * Looks up the name being typed, a moment after the typing stops: found,
  * missing, or not reachable. Empty `nameQuery` (an address, or a name already
- * picked) asks nothing.
+ * picked) asks nothing. With names on, the Zcash.me profile is asked for at the same
+ * time: the card that follows finds it in the cache.
  */
 export function useNameLookup(nameQuery: string, chain: ServerChainNameEnum | ""): NameLookup {
+  const { enabled } = useNameProfiles();
+  const withProfile = enabled && chain === ServerChainNameEnum.mainChainName;
   const [lookup, setLookup] = useState<NameLookup>({ kind: "none" });
   useEffect(() => {
     if (!nameQuery) {
@@ -93,6 +98,7 @@ export function useNameLookup(nameQuery: string, chain: ServerChainNameEnum | ""
     setLookup({ kind: "loading", name: nameQuery });
     let cancelled = false;
     const id = setTimeout(async () => {
+      if (withProfile) resolveZcashMeProfile(nameQuery).catch(() => {});
       const result = await resolveZnsAlias(nameQuery, chain);
       if (cancelled) return;
       setLookup(
@@ -107,6 +113,6 @@ export function useNameLookup(nameQuery: string, chain: ServerChainNameEnum | ""
       cancelled = true;
       clearTimeout(id);
     };
-  }, [nameQuery, chain]);
+  }, [nameQuery, chain, withProfile]);
   return lookup;
 }

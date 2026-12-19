@@ -5,6 +5,8 @@
 const NAME_HOSTS = new Set(["zcash.me", "light.zcash.me"]);
 const DIRECT_TIMEOUT_MS = 5000;
 const MIXNET_TIMEOUT_MS = 30000;
+// Some Nym exits never answer. Most answers arrive within 3 s, so a later one is asked for again, through another exit.
+const SECOND_TRY_MS = 4000;
 // What zingolib allows over the mixnet too.
 const MAX_BODY_BYTES = 1 << 20;
 
@@ -13,7 +15,22 @@ const MAX_BODY_BYTES = 1 << 20;
  * @param mixnetFetch  native.mixnet_fetch: (url, json or null, timeoutMs) => '{"status","body"}'
  * @param directFetch  defaults to the global fetch
  */
-function createNameFetch({ mixnetMode, mixnetFetch, directFetch = fetch }) {
+function createNameFetch({ mixnetMode, mixnetFetch, directFetch = fetch, secondTryMs = SECOND_TRY_MS }) {
+  const overMixnet = async (url, json) => {
+    const ask = () => mixnetFetch(url, json, MIXNET_TIMEOUT_MS);
+    let timer;
+    const second = new Promise((resolve, reject) => {
+      timer = setTimeout(() => ask().then(resolve, reject), secondTryMs);
+    });
+    try {
+      return JSON.parse(await Promise.any([ask(), second]));
+    } catch (error) {
+      throw error instanceof AggregateError ? error.errors[0] : error;
+    } finally {
+      clearTimeout(timer);
+    }
+  };
+
   const direct = async (url, init) => {
     const signal = AbortSignal.timeout(DIRECT_TIMEOUT_MS);
     const response = await directFetch(url, { ...init, redirect: "error", signal });
@@ -35,7 +52,7 @@ function createNameFetch({ mixnetMode, mixnetFetch, directFetch = fetch }) {
     if (mode !== "switched_off" && mode !== "ready") throw new Error("names: Nym is not ready");
     const { status, body } =
       mode === "ready"
-        ? JSON.parse(await mixnetFetch(url, init.body ?? null, MIXNET_TIMEOUT_MS))
+        ? await overMixnet(url, init.body ?? null)
         : await direct(url, init);
     return { ok: status >= 200 && status < 300, status, json: async () => JSON.parse(body) };
   };

@@ -7,10 +7,10 @@ const URL_ZNS = "https://light.zcash.me/zns-mainnet";
 
 const direct = (status, ...chunks) => jest.fn().mockResolvedValue({ status, body: chunks.map((c) => Buffer.from(c)) });
 const overNym = (status, body) => jest.fn().mockResolvedValue(JSON.stringify({ status, body }));
-const setup = (mode, { mixnetFetch = overNym(200, "{}"), directFetch = direct(200, "{}") } = {}) => ({
+const setup = (mode, { mixnetFetch = overNym(200, "{}"), directFetch = direct(200, "{}"), secondTryMs = 5 } = {}) => ({
   mixnetFetch,
   directFetch,
-  nameFetch: createNameFetch({ mixnetMode: async () => mode, mixnetFetch, directFetch }),
+  nameFetch: createNameFetch({ mixnetMode: async () => mode, mixnetFetch, directFetch, secondTryMs }),
 });
 
 test.each(["unattached", "bootstrapping", "died", undefined])(
@@ -33,6 +33,24 @@ test("with the mixnet ready a GET and a POST go through it", async () => {
     [URL_ZNS, "{}", MIXNET_TIMEOUT_MS],
   ]);
   expect(directFetch).not.toHaveBeenCalled();
+});
+
+test("a silent Nym exit is not waited for: the request leaves through another one too", async () => {
+  const mixnetFetch = jest
+    .fn()
+    .mockReturnValueOnce(new Promise(() => {}))
+    .mockResolvedValueOnce(JSON.stringify({ status: 200, body: '{"a":2}' }));
+  const { nameFetch, directFetch } = setup("ready", { mixnetFetch });
+  expect(await (await nameFetch(URL_ME)).json()).toEqual({ a: 2 });
+  expect(mixnetFetch).toHaveBeenCalledTimes(2);
+  expect(directFetch).not.toHaveBeenCalled();
+});
+
+test("a quick answer is asked for once", async () => {
+  const { nameFetch, mixnetFetch } = setup("ready", { secondTryMs: 20 });
+  await nameFetch(URL_ME);
+  await new Promise((resolve) => setTimeout(resolve, 40));
+  expect(mixnetFetch).toHaveBeenCalledTimes(1);
 });
 
 test("a mixnet failure is not retried directly", async () => {

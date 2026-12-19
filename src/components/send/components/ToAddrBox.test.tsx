@@ -304,6 +304,21 @@ describe("ToAddrBox", () => {
     });
   });
 
+  it.each([
+    [true, [["zcashme:lookup", "alice"]]],
+    [false, []],
+  ])("Tests that a typed name's profile is asked for along with the name, with names on: %s", async (on, asked) => {
+    _clearProfilesForTests();
+    mockProfilesOn = on;
+    (ipcRenderer.invoke as jest.Mock).mockResolvedValue({ ok: false, reason: "not-found" });
+    const resolveName = jest.fn(() => new Promise<never>(() => {}));
+    mockResolveImpl = resolveName;
+    render(<ToAddrBox {...makeProps()} />);
+    fireEvent.change(screen.getByRole("textbox", { name: /recipient address/i }), { target: { value: "alice" } });
+    await waitFor(() => expect(resolveName).toHaveBeenCalled());
+    expect((ipcRenderer.invoke as jest.Mock).mock.calls).toEqual(asked);
+  });
+
   describe("the ZNS name of a pasted address", () => {
     const main = ServerChainNameEnum.mainChainName;
     const showPasted = (to: string, addressBook: AddressBookEntryClass[] = [], updateZnsAlias = jest.fn()) => {
