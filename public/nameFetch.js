@@ -9,6 +9,15 @@ const MIXNET_TIMEOUT_MS = 30000;
 const SECOND_TRY_MS = 4000;
 // What zingolib allows over the mixnet too.
 const MAX_BODY_BYTES = 1 << 20;
+const MAX_REQUESTS = 200;
+const LONGEST_NAME = 63;
+
+/** What a request asks about, read from the request itself: a name, a shortened address, or null for neither. */
+function askedIn(url, body) {
+  const asked = body ? JSON.parse(body).params?.query : url.pathname.split("/").pop();
+  if (typeof asked !== "string") return null;
+  return asked.length > LONGEST_NAME ? `${asked.slice(0, 10)}…${asked.slice(-10)}` : asked;
+}
 
 /**
  * @param mixnetMode  resolves to the RPCMixnetStatusType mode
@@ -44,18 +53,42 @@ function createNameFetch({ mixnetMode, mixnetFetch, directFetch = fetch, secondT
     return { status: response.status, body: Buffer.concat(chunks).toString("utf8") };
   };
 
-  return async (url, init = {}) => {
-    const { protocol, host } = new URL(url);
+  // What was asked since the app started, for the user to see. In memory only: never write it to disk or to the log.
+  let requests = [];
+
+  const nameFetch = async (url, init = {}) => {
+    const parsed = new URL(url);
+    const { protocol, host } = parsed;
     if (protocol !== "https:" || !NAME_HOSTS.has(host)) throw new Error(`names: refusing ${protocol}//${host}`);
 
-    const mode = await mixnetMode();
-    if (mode !== "switched_off" && mode !== "ready") throw new Error("names: Nym is not ready");
-    const { status, body } =
-      mode === "ready"
-        ? await overMixnet(url, init.body ?? null)
-        : await direct(url, init);
-    return { ok: status >= 200 && status < 300, status, json: async () => JSON.parse(body) };
+    const isZcashMe = host === "zcash.me";
+    const request = {
+      at: Date.now(),
+      server: isZcashMe ? "Zcash.me" : "ZNS",
+      asked: askedIn(parsed, init.body),
+      route: null,
+      outcome: "waiting",
+    };
+    requests = [...requests, request].slice(-MAX_REQUESTS);
+
+    try {
+      const mode = await mixnetMode();
+      if (mode !== "switched_off" && mode !== "ready") throw new Error("names: Nym is not ready");
+      request.route = mode === "ready" ? "nym" : "direct";
+      const { status, body } = mode === "ready" ? await overMixnet(url, init.body ?? null) : await direct(url, init);
+      const ok = status >= 200 && status < 300;
+      request.outcome = ok || (isZcashMe && status === 404) ? "answered" : "failed";
+      return { ok, status, json: async () => JSON.parse(body) };
+    } catch (error) {
+      request.outcome = request.route ? "failed" : "not-sent";
+      throw error;
+    }
   };
+  nameFetch.requests = () => requests;
+  nameFetch.clearRequests = () => {
+    requests = [];
+  };
+  return nameFetch;
 }
 
-module.exports = { createNameFetch, MIXNET_TIMEOUT_MS };
+module.exports = { createNameFetch, MAX_REQUESTS, MIXNET_TIMEOUT_MS };

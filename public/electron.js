@@ -931,6 +931,8 @@ ipcMain.handle("zns:treasury", (_e, chain) => znsLookup.treasury(chain));
 
 const zcashMeLookup = createZcashMeLookup({ fetchImpl: nameFetch });
 ipcMain.handle("zcashme:lookup", (_e, name) => zcashMeLookup(name));
+ipcMain.handle("names:requests", () => nameFetch.requests());
+ipcMain.handle("names:clearRequests", () => nameFetch.clearRequests());
 
 ipcMain.handle("loadSettings", async () => {
   const all = settings.getSync("all");

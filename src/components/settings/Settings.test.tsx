@@ -224,6 +224,31 @@ describe("Settings", () => {
       expect(ipcRenderer.invoke).toHaveBeenCalledWith("saveSettings", { key: "name_profiles_enabled", value: true });
       expect(toggle).toHaveAttribute("aria-checked", "true");
     });
+
+    it("Tests that the name lookups made so far are listed, newest first, and can be cleared", async () => {
+      let requests = [
+        { at: 1, server: "ZNS", asked: "maria", route: "nym", outcome: "answered" },
+        { at: 2, server: "Zcash.me", asked: "anna", route: "direct", outcome: "failed" },
+        { at: 3, server: "ZNS", asked: null, route: null, outcome: "not-sent" },
+      ];
+      ipcRenderer.invoke.mockImplementation(async (channel: string) => {
+        if (channel === "names:clearRequests") requests = [];
+        return channel === "names:requests" ? requests : undefined;
+      });
+      renderSettings({ tab: "security" });
+      fireEvent.click(screen.getByRole("button", { name: "Show list" }));
+      const dialog = within(screen.getByRole("dialog", { name: "What was asked" }));
+      const rows = await dialog.findAllByRole("listitem");
+      expect(rows).toHaveLength(3);
+      expect(rows[0]).toHaveTextContent(/Where new names are paid.*ZNS.*Nym was not ready.*Not sent/);
+      expect(rows[1]).toHaveTextContent(/anna.*Zcash\.me.*Directly.*Failed/);
+      expect(rows[2]).toHaveTextContent(/maria.*ZNS.*Through Nym.*Answered/);
+      expect(dialog.getByText(/Syncing, prices and swaps are not in this list/)).toBeInTheDocument();
+
+      fireEvent.click(dialog.getByRole("button", { name: "Clear list" }));
+      expect(await dialog.findByText("No name lookups yet")).toBeInTheDocument();
+      expect(ipcRenderer.invoke).toHaveBeenCalledWith("names:clearRequests");
+    });
   });
 
   describe("Background Sync", () => {

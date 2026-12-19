@@ -1,6 +1,14 @@
 // The one way out for name lookups, driven with injected transports.
-// eslint-disable-next-line @typescript-eslint/no-require-imports
-const { createNameFetch, MIXNET_TIMEOUT_MS } = require("../../public/nameFetch");
+import { readFileSync } from "fs";
+import { join } from "path";
+
+// The SDK's signature library ships as ESM only and no lookup uses it.
+jest.mock("@noble/ed25519", () => ({}));
+/* eslint-disable @typescript-eslint/no-require-imports */
+const { createNameFetch, MAX_REQUESTS, MIXNET_TIMEOUT_MS } = require("../../public/nameFetch");
+const { createZnsLookup } = require("../../public/znsLookup");
+const { createZcashMeLookup } = require("../../public/zcashMeLookup");
+/* eslint-enable @typescript-eslint/no-require-imports */
 
 const URL_ME = "https://zcash.me/api/lookup/maria";
 const URL_ZNS = "https://light.zcash.me/zns-mainnet";
@@ -90,4 +98,69 @@ test.each([
     expect(mixnetFetch).not.toHaveBeenCalled();
     expect(directFetch).not.toHaveBeenCalled();
   }
+});
+
+describe("the list of what was asked", () => {
+  const noted = (nameFetch) => nameFetch.requests().map(({ at, ...request }) => request);
+
+  test("every lookup function is in it, through this one way out", async () => {
+    const { nameFetch } = setup("switched_off");
+    const zns = createZnsLookup({ fetchImpl: nameFetch });
+    const address = `u1${"q".repeat(60)}${"z".repeat(60)}`;
+    const calls = {
+      resolve: () => zns.resolve("maria", "main"),
+      reverse: () => zns.reverse(address, "main"),
+      treasury: () => zns.treasury("main"),
+    };
+    // A lookup added to the module must be added here, and so be noted too.
+    expect(Object.keys(calls).sort()).toEqual(Object.keys(zns).sort());
+    for (const call of Object.values(calls)) await call();
+    await createZcashMeLookup({ fetchImpl: nameFetch })("maria");
+
+    const common = { route: "direct", outcome: "answered" };
+    expect(noted(nameFetch)).toEqual([
+      { server: "ZNS", asked: "maria", ...common },
+      { server: "ZNS", asked: "u1qqqqqqqq…zzzzzzzzzz", ...common },
+      { server: "ZNS", asked: null, ...common },
+      { server: "Zcash.me", asked: "maria", ...common },
+    ]);
+  });
+
+  test("the app gives its lookups no other way out", () => {
+    const main = readFileSync(join(__dirname, "../../public/electron.js"), "utf8");
+    const made = main.match(/= create(Zns|ZcashMe)Lookup\(.*\)/g);
+    expect(made).toEqual([
+      "= createZnsLookup({ fetchImpl: nameFetch })",
+      "= createZcashMeLookup({ fetchImpl: nameFetch })",
+    ]);
+  });
+
+  test("it says how a request went out and whether it was answered", async () => {
+    const unready = setup("bootstrapping").nameFetch;
+    await expect(unready(URL_ME)).rejects.toThrow();
+    expect(noted(unready)).toMatchObject([{ route: null, outcome: "not-sent" }]);
+
+    const silent = setup("ready", { mixnetFetch: jest.fn().mockRejectedValue(new Error("no answer")) }).nameFetch;
+    await expect(silent(URL_ME)).rejects.toThrow();
+    expect(noted(silent)).toMatchObject([{ route: "nym", outcome: "failed" }]);
+
+    // Zcash.me says 404 for a name nobody holds: that is an answer. An error page is not.
+    const missing = setup("ready", { mixnetFetch: overNym(404, "{}") }).nameFetch;
+    await missing(URL_ME);
+    await missing(URL_ZNS, { method: "POST", body: "{}" });
+    expect(noted(missing).map((r) => r.outcome)).toEqual(["answered", "failed"]);
+  });
+
+  test("a request is in it while it waits, only the last ones are kept, and it can be emptied", async () => {
+    const { nameFetch } = setup("ready", { mixnetFetch: jest.fn(() => new Promise(() => {})) });
+    nameFetch(URL_ME);
+    expect(noted(nameFetch)).toMatchObject([{ asked: "maria", outcome: "waiting" }]);
+
+    for (let i = 0; i <= MAX_REQUESTS; i++) nameFetch(`https://zcash.me/api/lookup/n${i}`);
+    expect(nameFetch.requests()).toHaveLength(MAX_REQUESTS);
+    expect(nameFetch.requests().at(-1).asked).toBe(`n${MAX_REQUESTS}`);
+
+    nameFetch.clearRequests();
+    expect(nameFetch.requests()).toEqual([]);
+  });
 });
