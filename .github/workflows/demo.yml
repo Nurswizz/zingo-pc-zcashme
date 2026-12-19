@@ -60,6 +60,10 @@ jobs:
             dist/*.dmg
             dist/*.zip
 
+      # The app asks for Touch ID or the password, and nobody is here to give it.
+      - name: Turn the demo's device lock off on this runner
+        if: runner.os == 'macOS'
+        run: security add-generic-password -s "Zingo PC Names" -a requireDeviceAuth -w false -A
       - name: Open the package and look up a name over Nym
         run: |
           npm install --no-save --prefix "$RUNNER_TEMP/check" playwright-core@1

@@ -1,7 +1,9 @@
 // The demo packages: the app under its own name and id, without the signatures of Zingo Labs.
 const { build } = require("../package.json");
 
-const { azureSignOptions, signExts, ...win } = build.win;
+const { azureSignOptions, signExts, protocols: winLinks, ...win } = build.win;
+const { protocols: macLinks, ...mac } = build.mac;
+const { mimeTypes, desktop, ...linux } = build.linux;
 
 module.exports = {
   ...build,
@@ -11,10 +13,10 @@ module.exports = {
   afterAllArtifactBuild: undefined,
   npmRebuild: false,
   extraMetadata: { main: "build/demoMain.js", productName: "Zingo PC Names" },
-  linux: { ...build.linux, target: ["AppImage"], artifactName: "zingo-pc-names-x86_64.AppImage" },
+  linux: { ...linux, target: ["AppImage"], artifactName: "zingo-pc-names-x86_64.AppImage" },
   // Signed ad hoc: Apple silicon runs nothing unsigned, and only Zingo Labs can notarize under their name.
   mac: {
-    ...build.mac,
+    ...mac,
     type: "development",
     identity: "-",
     hardenedRuntime: false,
