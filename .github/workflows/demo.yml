@@ -63,7 +63,16 @@ jobs:
       # The app asks for Touch ID or the password, and nobody is here to give it.
       - name: Turn the demo's device lock off on this runner
         if: runner.os == 'macOS'
-        run: security add-generic-password -s "Zingo PC Names" -a requireDeviceAuth -w false -A
+        timeout-minutes: 2
+        env:
+          ELECTRON_RUN_AS_NODE: 1
+        # Written by the app itself: macOS asks before it shows an app what another one has written.
+        run: |
+          "${{ matrix.app }}" -e '
+            const keytar = require(process.cwd() + "/" + process.argv[1] + "/../../Resources/app.asar/node_modules/keytar");
+            keytar.setPassword("Zingo PC Names", "requireDeviceAuth", "false")
+              .then(() => keytar.getPassword("Zingo PC Names", "requireDeviceAuth")).then(console.log);
+          ' "${{ matrix.app }}"
       - name: Open the package and look up a name over Nym
         run: |
           npm install --no-save --prefix "$RUNNER_TEMP/check" playwright-core@1

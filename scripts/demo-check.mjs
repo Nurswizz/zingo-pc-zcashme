@@ -17,7 +17,10 @@ const [appData, wallets] = {
 const official = () => [wallets, join(appData, "Zingo PC")].filter((folder) => existsSync(folder));
 if (official().length) throw new Error(`A Zingo PC has been here already: ${official()}`);
 
-const child = spawn(app, [...args, "--remote-debugging-port=9290"], { stdio: ["ignore", "inherit", "inherit"] });
+const child = spawn(app, [...args, "--remote-debugging-port=9290"], {
+  stdio: ["ignore", "inherit", "inherit"],
+  detached: process.platform !== "win32",
+});
 child.on("error", (error) => {
   throw error;
 });
@@ -83,6 +86,8 @@ try {
   }
   throw error;
 } finally {
-  child.kill();
+  // An AppImage starts the app as a child of its own, so the whole group goes.
+  if (process.platform === "win32") child.kill();
+  else process.kill(-child.pid);
 }
 process.exit(0);
